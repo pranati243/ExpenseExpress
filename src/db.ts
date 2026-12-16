@@ -26,35 +26,100 @@ export interface Trip {
   /** Planned spend in paise. 0 means no budget set. */
   budget: number;
   wallets: Wallet[];
-  /** Travel companions; used by splits and IOUs in Phase 2. */
+  /** Travel buddies, used by splits and IOUs. */
   people: Person[];
   createdAt: number;
 }
 
 export type Phase = 'pre' | 'during' | 'post';
 
+/** 'me' or a Person id. */
+export type Who = string;
+export const ME: Who = 'me';
+
+export type SplitMode = 'equal' | 'exact' | 'shares';
+
+export interface Split {
+  /** Whole bill in paise. */
+  total: number;
+  /** Who put money in, and how much. Sums to total. */
+  payers: { who: Who; amount: number }[];
+  /** Whose spending it was, and how much. Sums to total. */
+  shares: { who: Who; amount: number }[];
+  mode: SplitMode;
+  /** Share weights, kept so the shares mode can be re-edited. */
+  weights?: Record<Who, number>;
+}
+
 export interface Expense {
   id: string;
   tripId: string;
-  /** Your own spend in paise. */
+  /**
+   * What counts as your spending right now, in paise.
+   * For a split this is your share minus whatever you still owe on it;
+   * that part is added when you settle the IOU.
+   */
   amount: number;
+  /** Money that left your wallet for this entry. Defaults to amount when not set. */
+  paid?: number;
   category: CategoryId;
   date: string;
   /** Set only when you override the phase worked out from the date. */
   phaseOverride?: Phase;
   note: string;
   walletId?: string;
+  /** Present when the bill was shared with buddies. */
+  split?: Split;
+  /** Present when this entry is a repayment of an "I owe" IOU. */
+  iouId?: string;
+  createdAt: number;
+}
+
+export type IouDirection = 'iOwe' | 'owesMe';
+
+export interface IouPayment {
+  id: string;
+  amount: number;
+  date: string;
+  /** Wallet the money went out of (I owe) or into (owes me). Empty when offset against the other way. */
+  walletId?: string;
+  /** For "I owe": the expense this payment created. */
+  expenseId?: string;
+  /** Settled by cancelling out against money owed the other way, so no cash moved. */
+  offset?: boolean;
+}
+
+export interface Iou {
+  id: string;
+  tripId: string;
+  personId: string;
+  direction: IouDirection;
+  amount: number;
+  reason: string;
+  /** Category the repayment expense is filed under (I owe only). */
+  category: CategoryId;
+  date: string;
+  /** Set when the IOU was created by splitting an expense. */
+  sourceExpenseId?: string;
+  payments: IouPayment[];
   createdAt: number;
 }
 
 export const db = new Dexie('ExpenseExpress') as Dexie & {
   trips: EntityTable<Trip, 'id'>;
   expenses: EntityTable<Expense, 'id'>;
+  ious: EntityTable<Iou, 'id'>;
 };
 
 db.version(1).stores({
   trips: 'id, createdAt',
   expenses: 'id, tripId, date, [tripId+date]',
+});
+
+db.version(2).stores({
+  trips: 'id, createdAt',
+  expenses: 'id, tripId, date, [tripId+date], iouId',
+  ious: 'id, tripId, personId, sourceExpenseId',
 });
 
 /** crypto.randomUUID needs a secure context, which a phone on the laptop's LAN address is not. */
@@ -66,8 +131,9 @@ export function newId(): string {
 }
 
 export async function deleteTrip(tripId: string): Promise<void> {
-  await db.transaction('rw', db.trips, db.expenses, async () => {
+  await db.transaction('rw', db.trips, db.expenses, db.ious, async () => {
     await db.expenses.where('tripId').equals(tripId).delete();
+    await db.ious.where('tripId').equals(tripId).delete();
     await db.trips.delete(tripId);
   });
 }

@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { db, deleteTrip, newId, type Trip, type WalletKind } from '../db';
+import { db, deleteTrip, newId, type Person, type Trip, type WalletKind } from '../db';
+import AddBuddy from '../components/AddBuddy';
+import { initials } from '../lib/people';
 import { addDaysISO, todayISO } from '../lib/dates';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import { BackIcon, CloseIcon, PlusIcon, TrashIcon, WalletIcon } from '../components/icons';
@@ -23,20 +25,31 @@ export default function TripForm() {
   const { id } = useParams();
   // undefined while loading, null when the trip doesn't exist.
   const existing = useLiveQuery(async () => (id ? ((await db.trips.get(id)) ?? null) : null), [id]);
-  // Wallets that already have expenses can't be removed without orphaning them.
-  const usedWallets = useLiveQuery(async () => {
-    const set = new Set<string>();
-    if (id) await db.expenses.where('tripId').equals(id).each((e) => e.walletId && set.add(e.walletId));
-    return set;
+  // Wallets and buddies that records point to can't be removed without orphaning those records.
+  const used = useLiveQuery(async () => {
+    const wallets = new Set<string>();
+    const people = new Set<string>();
+    if (id) {
+      await db.expenses.where('tripId').equals(id).each((e) => {
+        if (e.walletId) wallets.add(e.walletId);
+        e.split?.payers.forEach((p) => people.add(p.who));
+        e.split?.shares.forEach((p) => people.add(p.who));
+      });
+      await db.ious.where('tripId').equals(id).each((i) => {
+        people.add(i.personId);
+        i.payments.forEach((p) => p.walletId && wallets.add(p.walletId));
+      });
+    }
+    return { wallets, people };
   }, [id]);
 
-  if (existing === undefined || usedWallets === undefined) return <div className="app" />;
+  if (existing === undefined || used === undefined) return <div className="app" />;
   if (id && existing === null) return <Navigate to="/" replace />;
   // Keyed so the form's starting state comes straight from the loaded trip.
-  return <TripFormBody key={existing?.id ?? 'new'} existing={existing ?? undefined} usedWallets={usedWallets} />;
+  return <TripFormBody key={existing?.id ?? 'new'} existing={existing ?? undefined} usedWallets={used.wallets} usedPeople={used.people} />;
 }
 
-function TripFormBody({ existing, usedWallets }: { existing?: Trip; usedWallets: Set<string> }) {
+function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; usedWallets: Set<string>; usedPeople: Set<string> }) {
   const navigate = useNavigate();
   const editing = Boolean(existing);
   const id = existing?.id;
@@ -53,6 +66,7 @@ function TripFormBody({ existing, usedWallets }: { existing?: Trip; usedWallets:
       ? existing.wallets.map((w) => ({ ...w, starting: toInputString(w.starting) }))
       : DEFAULT_WALLETS.map((w) => ({ ...w, id: newId() })),
   );
+  const [people, setPeople] = useState<Person[]>(existing?.people ?? []);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -83,7 +97,7 @@ function TripFormBody({ existing, usedWallets }: { existing?: Trip; usedWallets:
       endDate,
       budget: budgetPaise,
       wallets: wallets.map((w) => ({ id: w.id, name: w.name.trim(), kind: w.kind, starting: parseINR(w.starting) ?? 0 })),
-      people: existing?.people ?? [],
+      people: people.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name),
       createdAt: existing?.createdAt ?? Date.now(),
     };
     await db.trips.put(trip);
@@ -131,6 +145,30 @@ function TripFormBody({ existing, usedWallets }: { existing?: Trip; usedWallets:
             <span>Ends</span>
             <input className="input" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
           </label>
+        </div>
+
+        <div className="field">
+          <span>Travel buddies — for splits and IOUs</span>
+          {people.length > 0 && (
+            <div className="chips">
+              {people.map((p) => {
+                const locked = usedPeople.has(p.id);
+                return (
+                  <span className="chip buddy" key={p.id}>
+                    <span className="avatar">{initials(p.name)}</span>
+                    {p.name}
+                    {!locked && (
+                      <button type="button" onClick={() => setPeople((ps) => ps.filter((x) => x.id !== p.id))} aria-label={`Remove ${p.name}`}>
+                        <CloseIcon size={14} />
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <AddBuddy existing={people} onAdd={(n) => setPeople((ps) => [...ps, { id: newId(), name: n }])} />
+          <div className="hint">You can also add people later, right from a bill.</div>
         </div>
 
         <div className="section-label" style={{ marginBottom: 0 }}>Money</div>

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion, useAnimate } from 'motion/react';
 import { useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { db, type Expense, type Phase, type Trip } from '../db';
 import { computeStats, groupByDay, PHASE_LABEL, phaseOf, tripLength, tripStatus, type TripStats } from '../lib/calc';
 import { getCategory } from '../lib/categories';
@@ -10,23 +10,25 @@ import { formatINR } from '../lib/money';
 import AnimatedAmount from '../components/AnimatedAmount';
 import ExpenseSheet from '../components/ExpenseSheet';
 import RouteLine from '../components/RouteLine';
-import { BackIcon, CategoryIcon, Coin, PencilIcon, PlaneIcon, PlusIcon, WalletIcon } from '../components/icons';
+import { CategoryIcon, Coin, PlaneIcon, PlusIcon, WalletIcon } from '../components/icons';
+import TripHeader from '../components/TripHeader';
+import { isSettled } from '../lib/ledger';
 
 type Filter = 'all' | Phase;
 const FILTERS: Filter[] = ['all', 'pre', 'during', 'post'];
 
 export default function TripDashboard() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
   const trip = useLiveQuery(async () => (await db.trips.get(id)) ?? null, [id]);
   const expenses = useLiveQuery(() => db.expenses.where('tripId').equals(id).toArray(), [id]);
+  const ious = useLiveQuery(() => db.ious.where('tripId').equals(id).toArray(), [id]);
 
   const [filter, setFilter] = useState<Filter>('all');
   const [sheet, setSheet] = useState<{ expense?: Expense } | null>(null);
   const [drops, setDrops] = useState<{ key: number; x: number; y: number }[]>([]);
   const [fabScope, animateFab] = useAnimate();
 
-  const stats = useMemo(() => (trip && expenses ? computeStats(trip, expenses) : null), [trip, expenses]);
+  const stats = useMemo(() => (trip && expenses && ious ? computeStats(trip, expenses, ious) : null), [trip, expenses, ious]);
   const visible = useMemo(() => {
     if (!trip || !expenses) return [];
     return filter === 'all' ? expenses : expenses.filter((e) => phaseOf(trip, e) === filter);
@@ -34,7 +36,8 @@ export default function TripDashboard() {
   const days = useMemo(() => groupByDay(visible), [visible]);
 
   if (trip === null) return <Navigate to="/" replace />;
-  if (!trip || !expenses || !stats) return <div className="app" />;
+  if (!trip || !expenses || !ious || !stats) return <div className="app" />;
+  const openIous = ious.filter((i) => !isSettled(i)).length;
 
   function handleSaved(isNew: boolean) {
     setSheet(null);
@@ -51,15 +54,7 @@ export default function TripDashboard() {
 
   return (
     <div className="app">
-      <div className="topbar">
-        <button className="icon-btn" onClick={() => navigate('/')} aria-label="All trips">
-          <BackIcon size={22} />
-        </button>
-        <h1>{trip.name}</h1>
-        <Link className="icon-btn" to={`/trip/${trip.id}/edit`} aria-label="Edit trip">
-          <PencilIcon size={19} />
-        </Link>
-      </div>
+      <TripHeader trip={trip} active="logbook" openCount={openIous} />
 
       <Hero trip={trip} stats={stats} />
 
@@ -74,7 +69,7 @@ export default function TripDashboard() {
           <div className="section-label">Wallets</div>
           <div className="wallets">
             {stats.wallets.map((w) => {
-              const used = w.starting > 0 ? Math.min(1, w.spent / w.starting) : 0;
+              const used = w.starting > 0 ? Math.min(1, Math.max(0, (w.starting - w.left) / w.starting)) : 0;
               return (
                 <div className="wallet" key={w.id}>
                   <div className="wallet-head">
@@ -84,6 +79,7 @@ export default function TripDashboard() {
                   <div className={`wallet-left num ${w.left < 0 ? 'neg' : ''}`}>{formatINR(w.left)}</div>
                   <div className="wallet-of">
                     {w.starting > 0 ? `left of ${formatINR(w.starting)}` : `${formatINR(w.spent)} spent`}
+                    {w.received > 0 && <span className="wallet-back"> · +{formatINR(w.received)} back</span>}
                   </div>
                   {w.starting > 0 && (
                     <div className="meter">
@@ -249,6 +245,21 @@ function Hero({ trip, stats }: { trip: Trip; stats: TripStats }) {
           </div>
         </>
       )}
+
+      {(stats.youOwe > 0 || stats.owedToYou > 0) && (
+        <Link to={`/trip/${trip.id}/ledger`} replace className="hero-owe">
+          {stats.youOwe > 0 && (
+            <span className="out">
+              You owe <b className="num">{formatINR(stats.youOwe)}</b>
+            </span>
+          )}
+          {stats.owedToYou > 0 && (
+            <span className="in">
+              Owed to you <b className="num">{formatINR(stats.owedToYou)}</b>
+            </span>
+          )}
+        </Link>
+      )}
     </motion.div>
   );
 }
@@ -265,6 +276,9 @@ function Stat({ k, v }: { k: string; v: string }) {
 function ExpenseRow({ trip, expense, onOpen }: { trip: Trip; expense: Expense; onOpen: () => void }) {
   const cat = getCategory(expense.category);
   const wallet = trip.wallets.find((w) => w.id === expense.walletId);
+  const split = expense.split;
+  const ways = split?.shares.length ?? 0;
+  const owedPart = split ? split.shares.filter((s) => s.who === 'me').reduce((a, s) => a + s.amount, 0) - expense.amount : 0;
   return (
     <button className="entry" onClick={onOpen}>
       <span className="entry-icon" style={{ '--c': cat.color } as React.CSSProperties}>
@@ -284,8 +298,15 @@ function ExpenseRow({ trip, expense, onOpen }: { trip: Trip; expense: Expense; o
           )}
           {expense.phaseOverride && ` · ${PHASE_LABEL[expense.phaseOverride]}`}
         </span>
+        {split && (
+          <span className="entry-tag">
+            {ways === 1 ? 'Paid for others' : `Split ${ways} ways`} of {formatINR(split.total)}
+            {owedPart > 0 ? ` · you owe ${formatINR(owedPart)}` : ''}
+          </span>
+        )}
+        {expense.iouId && <span className="entry-tag">Repayment</span>}
       </span>
-      <span className="entry-amt num">{formatINR(expense.amount)}</span>
+      <span className={`entry-amt num ${expense.amount === 0 ? 'zero' : ''}`}>{formatINR(expense.amount)}</span>
     </button>
   );
 }

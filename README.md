@@ -13,6 +13,14 @@ npm run dev
 
 Open http://localhost:5173. To try it on a phone on the same Wi-Fi, open the "Network" address Vite prints.
 
+## Money rules
+
+- An expense's amount is what counts as *your* spending. For a shared bill that's your share, minus anything you still owe on it.
+- "I owe" IOUs become spending when you tick them (or record a part payment).
+- Wallets track real cash flow: a bill you paid in full leaves the wallet in full; money paid back to you goes into the wallet you pick.
+
+Run `npm test` for the split maths tests.
+
 ## Put it on your iPhone
 
 The app is published free on GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
@@ -21,13 +29,13 @@ Open the Pages link in Safari → Share → **Add to Home Screen**. It then open
 ## Build phases
 
 1. **Done:** trips, wallets and starting money, budget, expenses by category/date/phase, daily logbook.
-2. IOUs (I owe / owes me), splits with uneven shares and multiple payers, tick-to-settle.
+2. **Done:** travel buddies, IOUs (I owe / owes me), splits (equal, exact, shares; one or several payers), tick-to-settle, part payments, settle-up with netting, undo.
 3. End-of-trip wrap-up with charts: saved vs budget, category and daily breakdowns.
 4. Polish: more animations, backup export/import.
 
 ## Code map
 
 - `src/db.ts`: data model and IndexedDB schema (Dexie)
-- `src/lib/`: money (paise integers), dates, categories, trip maths
-- `src/screens/`: Home (boarding passes), TripForm, TripDashboard
+- `src/lib/`: money (paise integers), dates, categories, trip maths, split maths (`split.ts`, tested) and IOU writes (`ledger.ts`)
+- `src/screens/`: Home (boarding passes), TripForm, TripDashboard (logbook), Ledger (IOUs)
 - `src/components/`: expense sheet, icons (hand-drawn SVG, no emoji), animations

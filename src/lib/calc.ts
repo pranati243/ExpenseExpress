@@ -1,4 +1,4 @@
-import type { Expense, Phase, Trip } from '../db';
+import type { Expense, Iou, Phase, Trip } from '../db';
 import { daysBetween, todayISO } from './dates';
 
 export function phaseForDate(trip: Pick<Trip, 'startDate' | 'endDate'>, date: string): Phase {
@@ -34,7 +34,10 @@ export interface WalletStat {
   name: string;
   kind: string;
   starting: number;
+  /** Money that went out of this wallet (your bills plus repayments). */
   spent: number;
+  /** Money that came back in from buddies paying you back. */
+  received: number;
   left: number;
 }
 
@@ -50,22 +53,42 @@ export interface TripStats {
   /** Average per day over trip days elapsed so far (during-trip spend only). */
   perDay: number;
   dayNumber: number | null;
+  /** Unpaid money you owe buddies. Becomes spending when you settle. */
+  youOwe: number;
+  /** Unpaid money buddies owe you. */
+  owedToYou: number;
 }
 
-export function computeStats(trip: Trip, expenses: Expense[], today = todayISO()): TripStats {
+export function computeStats(trip: Trip, expenses: Expense[], ious: Iou[] = [], today = todayISO()): TripStats {
   const byPhase: Record<Phase, number> = { pre: 0, during: 0, post: 0 };
-  const byWallet = new Map<string, number>();
+  const out = new Map<string, number>();
+  const back = new Map<string, number>();
   let spent = 0;
 
   for (const e of expenses) {
     spent += e.amount;
     byPhase[phaseOf(trip, e)] += e.amount;
-    if (e.walletId) byWallet.set(e.walletId, (byWallet.get(e.walletId) ?? 0) + e.amount);
+    // For a split, the wallet paid the whole bill, not just your share.
+    const paid = e.paid ?? e.amount;
+    if (e.walletId && paid) out.set(e.walletId, (out.get(e.walletId) ?? 0) + paid);
+  }
+
+  let youOwe = 0;
+  let owedToYou = 0;
+  for (const i of ious) {
+    const paid = i.payments.reduce((s, p) => s + p.amount, 0);
+    const left = Math.max(0, i.amount - paid);
+    if (i.direction === 'iOwe') youOwe += left;
+    else {
+      owedToYou += left;
+      for (const p of i.payments) if (p.walletId) back.set(p.walletId, (back.get(p.walletId) ?? 0) + p.amount);
+    }
   }
 
   const wallets = trip.wallets.map((w) => {
-    const ws = byWallet.get(w.id) ?? 0;
-    return { id: w.id, name: w.name, kind: w.kind, starting: w.starting, spent: ws, left: w.starting - ws };
+    const ws = out.get(w.id) ?? 0;
+    const wr = back.get(w.id) ?? 0;
+    return { id: w.id, name: w.name, kind: w.kind, starting: w.starting, spent: ws, received: wr, left: w.starting - ws + wr };
   });
 
   const status = tripStatus(trip, today);
@@ -81,6 +104,8 @@ export function computeStats(trip: Trip, expenses: Expense[], today = todayISO()
     startingTotal: trip.wallets.reduce((s, w) => s + w.starting, 0),
     perDay: elapsed > 0 ? Math.round(byPhase.during / elapsed) : 0,
     dayNumber: status === 'ongoing' ? elapsed : null,
+    youOwe,
+    owedToYou,
   };
 }
 
