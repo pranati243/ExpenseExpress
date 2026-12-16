@@ -19,7 +19,7 @@ Open http://localhost:5173. To try it on a phone on the same Wi-Fi, open the "Ne
 - "I owe" IOUs become spending when you tick them (or record a part payment).
 - Wallets track real cash flow: a bill you paid in full leaves the wallet in full; money paid back to you goes into the wallet you pick.
 
-Run `npm test` for the split maths tests.
+Run `npm test` for the split and wrap-up maths tests.
 
 ## Put it on your iPhone
 
@@ -30,12 +30,13 @@ Open the Pages link in Safari → Share → **Add to Home Screen**. It then open
 
 1. **Done:** trips, wallets and starting money, budget, expenses by category/date/phase, daily logbook.
 2. **Done:** travel buddies, IOUs (I owe / owes me), splits (equal, exact, shares; one or several payers), tick-to-settle, part payments, settle-up with netting, undo.
-3. End-of-trip wrap-up with charts: saved vs budget, category and daily breakdowns.
+3. **Done:** wrap-up tab: saved vs budget (before and after settling), where it went by category, pre/during/post split, day-by-day chart, wallets, top spends, buddies, trip-complete stamp, save or share as an image.
 4. Polish: more animations, backup export/import.
 
 ## Code map
 
 - `src/db.ts`: data model and IndexedDB schema (Dexie)
 - `src/lib/`: money (paise integers), dates, categories, trip maths, split maths (`split.ts`, tested) and IOU writes (`ledger.ts`)
-- `src/screens/`: Home (boarding passes), TripForm, TripDashboard (logbook), Ledger (IOUs)
+- `src/screens/`: Home (boarding passes), TripForm, TripDashboard (logbook), Ledger (IOUs), Wrapup
+- `src/components/charts.tsx`: hand-built SVG charts; colors in `src/lib/chartColors.ts` were checked for colour-blind safety
 - `src/components/`: expense sheet, icons (hand-drawn SVG, no emoji), animations

@@ -56,6 +56,17 @@ export default function TripDashboard() {
     <div className="app">
       <TripHeader trip={trip} active="logbook" openCount={openIous} />
 
+      {tripStatus(trip) === 'completed' && (
+        <Link to={`/trip/${trip.id}/wrapup`} replace className="landed">
+          <span className="landed-stamp">Landed</span>
+          <span>
+            <b>Your trip is over</b>
+            <small>See where every rupee went, and what you saved</small>
+          </span>
+          <span className="landed-go">Wrap-up</span>
+        </Link>
+      )}
+
       <Hero trip={trip} stats={stats} />
 
       <div className="stats">

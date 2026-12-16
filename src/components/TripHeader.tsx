@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router';
 import type { Trip } from '../db';
 import { BackIcon, PencilIcon } from './icons';
 
-/** Top bar plus the Logbook / Ledger switch shared by both trip screens. */
-export default function TripHeader({ trip, active, openCount }: { trip: Trip; active: 'logbook' | 'ledger'; openCount: number }) {
+/** Top bar plus the Logbook / Ledger / Wrap-up switch shared by the trip screens. */
+export default function TripHeader({ trip, active, openCount }: { trip: Trip; active: 'logbook' | 'ledger' | 'wrapup'; openCount: number }) {
   const navigate = useNavigate();
   const tabs = [
     { id: 'logbook', label: 'Logbook', to: `/trip/${trip.id}` },
     { id: 'ledger', label: 'Ledger', to: `/trip/${trip.id}/ledger` },
+    { id: 'wrapup', label: 'Wrap-up', to: `/trip/${trip.id}/wrapup` },
   ] as const;
 
   return (
