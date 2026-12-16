@@ -1,0 +1,231 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { db, deleteTrip, newId, type Trip, type WalletKind } from '../db';
+import { addDaysISO, todayISO } from '../lib/dates';
+import { formatINR, parseINR, toInputString } from '../lib/money';
+import { BackIcon, CloseIcon, PlusIcon, TrashIcon, WalletIcon } from '../components/icons';
+
+interface WalletDraft {
+  id: string;
+  name: string;
+  kind: WalletKind;
+  starting: string;
+}
+
+const DEFAULT_WALLETS: WalletDraft[] = [
+  { id: 'w-cash', name: 'Cash', kind: 'cash', starting: '' },
+  { id: 'w-card', name: 'Card', kind: 'card', starting: '' },
+  { id: 'w-upi', name: 'UPI', kind: 'upi', starting: '' },
+];
+
+export default function TripForm() {
+  const { id } = useParams();
+  // undefined while loading, null when the trip doesn't exist.
+  const existing = useLiveQuery(async () => (id ? ((await db.trips.get(id)) ?? null) : null), [id]);
+  // Wallets that already have expenses can't be removed without orphaning them.
+  const usedWallets = useLiveQuery(async () => {
+    const set = new Set<string>();
+    if (id) await db.expenses.where('tripId').equals(id).each((e) => e.walletId && set.add(e.walletId));
+    return set;
+  }, [id]);
+
+  if (existing === undefined || usedWallets === undefined) return <div className="app" />;
+  if (id && existing === null) return <Navigate to="/" replace />;
+  // Keyed so the form's starting state comes straight from the loaded trip.
+  return <TripFormBody key={existing?.id ?? 'new'} existing={existing ?? undefined} usedWallets={usedWallets} />;
+}
+
+function TripFormBody({ existing, usedWallets }: { existing?: Trip; usedWallets: Set<string> }) {
+  const navigate = useNavigate();
+  const editing = Boolean(existing);
+  const id = existing?.id;
+
+  const today = todayISO();
+  const [name, setName] = useState(existing?.name ?? '');
+  const [from, setFrom] = useState(existing?.from ?? '');
+  const [to, setTo] = useState(existing?.to ?? '');
+  const [startDate, setStartDate] = useState(existing?.startDate ?? today);
+  const [endDate, setEndDate] = useState(existing?.endDate ?? addDaysISO(today, 4));
+  const [budget, setBudget] = useState(existing ? toInputString(existing.budget) : '');
+  const [wallets, setWallets] = useState<WalletDraft[]>(() =>
+    existing
+      ? existing.wallets.map((w) => ({ ...w, starting: toInputString(w.starting) }))
+      : DEFAULT_WALLETS.map((w) => ({ ...w, id: newId() })),
+  );
+  const [error, setError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const startingTotal = wallets.reduce((s, w) => s + (parseINR(w.starting) ?? 0), 0);
+
+  function updateWallet(wid: string, patch: Partial<WalletDraft>) {
+    setWallets((ws) => ws.map((w) => (w.id === wid ? { ...w, ...patch } : w)));
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return setError('Give your trip a name.');
+    if (!to.trim()) return setError('Where are you headed?');
+    if (endDate < startDate) return setError('The trip ends before it starts. Check the dates.');
+    const budgetPaise = budget.trim() ? parseINR(budget) : 0;
+    if (budgetPaise === null) return setError('Budget should be a number, like 25000.');
+    for (const w of wallets) {
+      if (!w.name.trim()) return setError('Every wallet needs a name.');
+      if (w.starting.trim() && parseINR(w.starting) === null) return setError(`Starting amount for ${w.name} isn't a number.`);
+    }
+
+    const trip: Trip = {
+      id: existing?.id ?? newId(),
+      name: name.trim(),
+      from: from.trim(),
+      to: to.trim(),
+      startDate,
+      endDate,
+      budget: budgetPaise,
+      wallets: wallets.map((w) => ({ id: w.id, name: w.name.trim(), kind: w.kind, starting: parseINR(w.starting) ?? 0 })),
+      people: existing?.people ?? [],
+      createdAt: existing?.createdAt ?? Date.now(),
+    };
+    await db.trips.put(trip);
+    navigate(`/trip/${trip.id}`, { replace: true });
+  }
+
+  async function remove() {
+    if (!id) return;
+    await deleteTrip(id);
+    navigate('/', { replace: true });
+  }
+
+  return (
+    <div className="app">
+      <div className="topbar">
+        <button className="icon-btn" onClick={() => navigate(id ? `/trip/${id}` : '/')} aria-label="Back" type="button">
+          <BackIcon size={22} />
+        </button>
+        <h1>{editing ? 'Edit trip' : 'New trip'}</h1>
+      </div>
+
+      <form className="form" onSubmit={save} noValidate>
+        <label className="field">
+          <span>Trip name</span>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Goa with college gang" autoComplete="off" />
+        </label>
+
+        <div className="row-2">
+          <label className="field">
+            <span>From</span>
+            <input className="input" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Mumbai" autoComplete="off" />
+          </label>
+          <label className="field">
+            <span>To</span>
+            <input className="input" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Goa" autoComplete="off" />
+          </label>
+        </div>
+
+        <div className="row-2">
+          <label className="field">
+            <span>Starts</span>
+            <input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Ends</span>
+            <input className="input" type="date" value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
+          </label>
+        </div>
+
+        <div className="section-label" style={{ marginBottom: 0 }}>Money</div>
+
+        <div className="field">
+          <span>Budget — what you plan to spend</span>
+          <div className="money-input">
+            <input className="input" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="25000" />
+          </div>
+          {!budget.trim() && startingTotal > 0 && (
+            <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setBudget(toInputString(startingTotal))}>
+              Use wallet total ({formatINR(startingTotal)}) as budget
+            </button>
+          )}
+        </div>
+
+        <div className="field">
+          <span>Wallets — what you're starting with</span>
+          <div>
+            {wallets.map((w) => {
+              const locked = usedWallets.has(w.id);
+              return (
+                <div className="wallet-edit" key={w.id}>
+                  <div className="wallet-badge">
+                    <WalletIcon kind={w.kind} size={20} />
+                  </div>
+                  <input
+                    className="input"
+                    value={w.name}
+                    onChange={(e) => updateWallet(w.id, { name: e.target.value })}
+                    aria-label="Wallet name"
+                    autoComplete="off"
+                  />
+                  <div className="money-input">
+                    <input
+                      className="input"
+                      inputMode="decimal"
+                      value={w.starting}
+                      onChange={(e) => updateWallet(w.id, { starting: e.target.value })}
+                      placeholder="0"
+                      aria-label={`${w.name} starting amount`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    style={{ width: 36, height: 36, opacity: locked ? 0.3 : 1 }}
+                    disabled={locked || wallets.length === 1}
+                    onClick={() => setWallets((ws) => ws.filter((x) => x.id !== w.id))}
+                    aria-label={`Remove ${w.name}`}
+                    title={locked ? 'Has expenses, so it stays' : undefined}
+                  >
+                    <CloseIcon size={16} />
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              className="add-wallet"
+              onClick={() => setWallets((ws) => [...ws, { id: newId(), name: 'Forex card', kind: 'other', starting: '' }])}
+            >
+              <PlusIcon size={18} /> Add wallet
+            </button>
+          </div>
+          <div className="hint">
+            Carrying {formatINR(startingTotal)} in total. Each expense comes out of one wallet, so you'll see what's left in each.
+          </div>
+        </div>
+
+        {error && <div className="error">{error}</div>}
+
+        <button className="btn gold block" type="submit">
+          {editing ? 'Save changes' : 'Issue boarding pass'}
+        </button>
+
+        {editing &&
+          (confirmDelete ? (
+            <div className="confirm">
+              <p>Delete this trip and every expense logged in it? This can't be undone.</p>
+              <div className="row">
+                <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
+                  Keep it
+                </button>
+                <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
+                  Delete trip
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="btn danger block" onClick={() => setConfirmDelete(true)}>
+              <TrashIcon size={18} /> Delete trip
+            </button>
+          ))}
+      </form>
+    </div>
+  );
+}
