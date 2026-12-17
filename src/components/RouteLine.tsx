@@ -1,13 +1,14 @@
 import { placeCode } from '../lib/calc';
-import { PlaneIcon } from './icons';
+import type { TravelMode } from '../db';
+import { TravelIcon } from './icons';
 
-export default function RouteLine({ from, to }: { from: string; to: string }) {
+export default function RouteLine({ from, to, mode }: { from: string; to: string; mode?: TravelMode }) {
   return (
     <>
       <div className="route">
         <span className="route-code">{placeCode(from)}</span>
         <span className="route-line">
-          <PlaneIcon size={18} />
+          <TravelIcon mode={mode} size={18} />
         </span>
         <span className="route-code">{placeCode(to)}</span>
       </div>

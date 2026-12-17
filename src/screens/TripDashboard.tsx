@@ -11,7 +11,7 @@ import { formatINR } from '../lib/money';
 import AnimatedAmount from '../components/AnimatedAmount';
 import ExpenseSheet from '../components/ExpenseSheet';
 import RouteLine from '../components/RouteLine';
-import { CategoryIcon, Coin, PlaneIcon, PlusIcon, WalletIcon } from '../components/icons';
+import { CategoryIcon, Coin, PlusIcon, TravelIcon, WalletIcon } from '../components/icons';
 import TripHeader from '../components/TripHeader';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
@@ -219,7 +219,7 @@ function Hero({ trip, stats }: { trip: Trip; stats: TripStats }) {
         <span className={`stamp ${status}`}>{when}</span>
       </div>
       <div style={{ position: 'relative', zIndex: 1 }}>
-        <RouteLine from={trip.from} to={trip.to} />
+        <RouteLine from={trip.from} to={trip.to} mode={trip.mode} />
       </div>
 
       <div className="hero-spent">
@@ -254,7 +254,7 @@ function Hero({ trip, stats }: { trip: Trip; stats: TripStats }) {
               transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
             >
               <motion.div animate={{ y: [0, -2, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
-                <PlaneIcon size={26} style={{ transform: 'rotate(45deg)', color: over ? '#f0a08e' : '#fff' }} />
+                <TravelIcon mode={trip.mode} size={26} style={{ color: over ? '#f0a08e' : '#fff' }} />
               </motion.div>
             </motion.div>
           </div>

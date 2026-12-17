@@ -1,12 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { db, deleteTrip, newId, type Person, type Trip, type WalletKind } from '../db';
+import { db, deleteTrip, newId, type Person, type TravelMode, type Trip, type WalletKind } from '../db';
 import AddBuddy from '../components/AddBuddy';
 import { initials } from '../lib/people';
 import { addDaysISO, todayISO } from '../lib/dates';
 import { formatINR, parseINR, toInputString } from '../lib/money';
-import { BackIcon, CloseIcon, PlusIcon, TrashIcon, WalletIcon } from '../components/icons';
+import { BackIcon, CloseIcon, PlusIcon, TrashIcon, TravelIcon, WalletIcon } from '../components/icons';
+
+const MODES: { id: TravelMode; label: string }[] = [
+  { id: 'plane', label: 'Flight' },
+  { id: 'train', label: 'Train' },
+  { id: 'car', label: 'Car' },
+  { id: 'bus', label: 'Bus' },
+];
 
 interface WalletDraft {
   id: string;
@@ -67,6 +74,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
       : DEFAULT_WALLETS.map((w) => ({ ...w, id: newId() })),
   );
   const [people, setPeople] = useState<Person[]>(existing?.people ?? []);
+  const [mode, setMode] = useState<TravelMode>(existing?.mode ?? 'plane');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -98,6 +106,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
       budget: budgetPaise,
       wallets: wallets.map((w) => ({ id: w.id, name: w.name.trim(), kind: w.kind, starting: parseINR(w.starting) ?? 0 })),
       people: people.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name),
+      mode,
       createdAt: existing?.createdAt ?? Date.now(),
     };
     await db.trips.put(trip);
@@ -134,6 +143,18 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
             <span>To</span>
             <input className="input" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Goa" autoComplete="off" />
           </label>
+        </div>
+
+        <div className="field">
+          <span>Travelling by</span>
+          <div className="mode-picks" role="radiogroup" aria-label="Travelling by">
+            {MODES.map((m) => (
+              <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className="mode-pick" onClick={() => setMode(m.id)}>
+                <TravelIcon mode={m.id} size={24} />
+                {m.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="row-2">

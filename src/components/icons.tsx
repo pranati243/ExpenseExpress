@@ -170,6 +170,44 @@ export function CategoryIcon({ icon, ...p }: IconProps & { icon: IconName }) {
   return <Icon {...p} />;
 }
 
+/* ---------- Travel modes (side-on, facing right) ---------- */
+
+export const TrainIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2.5 16V8.2A2.2 2.2 0 0 1 4.7 6H15c3.2 0 5.8 3.6 6.5 7.5V16H2.5Z" />
+    <path d="M5.5 9h3v3h-3zM11 9h3v3h-3zM17 9.2c1 .8 1.8 1.8 2.3 2.8H17V9.2Z" />
+    <circle cx="7" cy="18.2" r="1.4" />
+    <circle cx="16" cy="18.2" r="1.4" />
+    <path d="M1.5 21h21" />
+  </Svg>
+);
+
+export const CarIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5.3 16.5H3v-3.3c0-.7.4-1.3 1-1.5l2.4-1 2.1-3.2a2 2 0 0 1 1.7-.9h4.3a2 2 0 0 1 1.6.8l2.5 3.3 1.8.5c.9.3 1.6 1.1 1.6 2.1v3.2h-2.3M9.7 16.5h5.6" />
+    <path d="M7 10.6h11" />
+    <circle cx="7.5" cy="16.5" r="2.2" />
+    <circle cx="17.5" cy="16.5" r="2.2" />
+  </Svg>
+);
+
+export const BusIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 17H3.8A1.3 1.3 0 0 1 2.5 15.7V7A1.5 1.5 0 0 1 4 5.5h14.5c1.6 0 3 1.4 3 3v7.2a1.3 1.3 0 0 1-1.3 1.3H19M9 17h6" />
+    <path d="M2.5 11.2h19M7.5 5.5v5.7M12.5 5.5v5.7M17.5 5.5v5.7" />
+    <circle cx="7" cy="17.3" r="1.9" />
+    <circle cx="17" cy="17.3" r="1.9" />
+  </Svg>
+);
+
+/** The vehicle for a trip. The plane flies tilted up; the ground ones sit level. */
+export function TravelIcon({ mode, ...p }: IconProps & { mode?: string }) {
+  if (mode === 'train') return <TrainIcon {...p} />;
+  if (mode === 'car') return <CarIcon {...p} />;
+  if (mode === 'bus') return <BusIcon {...p} />;
+  return <PlaneIcon {...p} className={`${p.className ?? ''} tilt`.trim()} />;
+}
+
 /* ---------- Wallet icons ---------- */
 
 export const CashIcon = (p: IconProps) => (

@@ -51,7 +51,7 @@ export default function Wrapup() {
               <Kpi k="Entries" v={String(data.entries)} sub={data.sharedBills ? `${data.sharedBills} shared` : undefined} />
             </div>
 
-            <Section title="Where it went">
+            <Section title="Where it went" note="Tap a category to see its spends">
               <RankedBars
                 rows={data.categories.map((c) => {
                   const cat = categories.get(c.id);
@@ -60,6 +60,12 @@ export default function Wrapup() {
                     label: cat.label,
                     value: c.amount,
                     share: c.share,
+                    details: c.items.map((e) => ({
+                      key: e.id,
+                      title: e.note || cat.label,
+                      sub: `${formatShort(e.date)}${e.split ? ' · your share' : ''}${e.iouId ? ' · paid back' : ''}`,
+                      value: e.amount,
+                    })),
                     icon: (
                       <span className="mini-cat" style={{ '--c': cat.color } as React.CSSProperties}>
                         <CategoryIcon icon={cat.icon} size={15} />

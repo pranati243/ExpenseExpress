@@ -123,7 +123,7 @@ function TripCard({ trip, spent }: { trip: Trip; spent: number }) {
     <Link to={`/trip/${trip.id}`} className="pass">
       <div className="pass-main">
         <div className="pass-name">{trip.name}</div>
-        <RouteLine from={trip.from} to={trip.to} />
+        <RouteLine from={trip.from} to={trip.to} mode={trip.mode} />
         <div className="pass-meta">{formatRange(trip.startDate, trip.endDate)}</div>
       </div>
       <div className="pass-stub">

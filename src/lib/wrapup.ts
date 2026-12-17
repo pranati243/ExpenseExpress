@@ -11,6 +11,8 @@ export interface CategoryTotal {
   count: number;
   /** 0..1 of total spent. */
   share: number;
+  /** The spends in this category, largest first. */
+  items: Expense[];
 }
 
 export interface DayTotal {
@@ -65,16 +67,22 @@ export function computeWrapup(trip: Trip, expenses: Expense[], ious: Iou[], toda
   const tripDays = tripLength(trip);
 
   // Categories, largest first.
-  const catMap = new Map<CategoryId, { amount: number; count: number }>();
+  const catMap = new Map<CategoryId, { amount: number; count: number; items: Expense[] }>();
   for (const e of expenses) {
     if (e.amount <= 0) continue;
-    const c = catMap.get(e.category) ?? { amount: 0, count: 0 };
+    const c = catMap.get(e.category) ?? { amount: 0, count: 0, items: [] };
     c.amount += e.amount;
     c.count += 1;
+    c.items.push(e);
     catMap.set(e.category, c);
   }
   const categories = [...catMap]
-    .map(([id, v]) => ({ id, ...v, share: stats.spent > 0 ? v.amount / stats.spent : 0 }))
+    .map(([id, v]) => ({
+      id,
+      ...v,
+      items: v.items.sort((a, b) => b.amount - a.amount || a.date.localeCompare(b.date)),
+      share: stats.spent > 0 ? v.amount / stats.spent : 0,
+    }))
     .sort((a, b) => b.amount - a.amount || a.id.localeCompare(b.id));
 
   // Day by day across the trip dates (up to today while the trip is on).

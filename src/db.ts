@@ -16,6 +16,8 @@ export interface Person {
   name: string;
 }
 
+export type TravelMode = 'plane' | 'train' | 'car' | 'bus';
+
 export interface Trip {
   id: string;
   name: string;
@@ -28,6 +30,8 @@ export interface Trip {
   wallets: Wallet[];
   /** Travel buddies, used by splits and IOUs. */
   people: Person[];
+  /** How you're getting there; only changes the icon. Older trips have none and show a plane. */
+  mode?: TravelMode;
   createdAt: number;
 }
 

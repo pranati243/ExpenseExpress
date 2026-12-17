@@ -317,10 +317,19 @@ h3 {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%) rotate(45deg);
+  transform: translate(-50%, -50%);
   background: var(--card);
   color: var(--teal);
   padding: 0 2px;
+}
+
+.route-line svg.tilt {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* Outside the route line (e.g. the budget track), only the plane tilts. */
+svg.tilt {
+  transform: rotate(45deg);
 }
 
 .route-places {
@@ -2785,6 +2794,96 @@ textarea.input {
   position: absolute;
   top: 0;
   filter: drop-shadow(0 3px 3px rgba(122, 86, 16, 0.35));
+}
+
+/* Travel mode picker */
+.mode-picks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.mode-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.mode-pick[aria-checked='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--gold-soft);
+}
+
+/* Expandable ranked rows */
+.ranked-row.as-button {
+  width: 100%;
+  text-align: left;
+  border-radius: 6px;
+}
+
+.ranked-row.as-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--teal);
+}
+
+.chev {
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid var(--muted);
+  border-bottom: 1.8px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s;
+  margin-left: 2px;
+}
+
+.chev.open {
+  transform: rotate(-135deg) translate(-2px, 0);
+}
+
+.ranked-details {
+  list-style: none;
+  margin: 10px 0 2px 34px;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--line);
+  overflow: hidden;
+}
+
+.ranked-details li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.ranked-details li + li {
+  border-top: 1px dashed var(--line);
+}
+
+.ranked-details b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ranked-details small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rd-amt {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

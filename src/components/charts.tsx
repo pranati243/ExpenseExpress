@@ -2,7 +2,7 @@
 // validator against the card surface (#fffaf0): the three phase colors pass CVD and
 // normal-vision separation; gold sits under 3:1, so its figures are always printed beside it.
 
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Phase } from '../db';
 import { PHASE_LABEL } from '../lib/calc';
@@ -46,40 +46,96 @@ export function Meter({ value, max, label }: { value: number; max: number; label
 
 /* ---------- Ranked bars: compare parts, largest first, one hue ---------- */
 
+export interface RankedDetail {
+  key: string;
+  title: string;
+  sub: string;
+  value: number;
+}
+
 export interface RankedRow {
   key: string;
   label: string;
   icon?: React.ReactNode;
   value: number;
   share: number;
+  /** When given, tapping the row opens a list of what makes up its total. */
+  details?: RankedDetail[];
 }
 
 export function RankedBars({ rows }: { rows: RankedRow[] }) {
   const max = Math.max(...rows.map((r) => r.value), 1);
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <ul className="ranked">
-      {rows.map((r, i) => (
-        <li key={r.key} className="ranked-row" tabIndex={0} aria-label={`${r.label}: ${formatINR(r.value)}, ${Math.round(r.share * 100)}%`}>
-          <span className="ranked-name">
-            {r.icon}
-            {r.label}
-          </span>
-          <span className="ranked-figs">
-            <b>{formatINR(r.value)}</b>
-            <small>{Math.round(r.share * 100)}%</small>
-          </span>
-          <span className="ranked-track">
-            <motion.span
-              className="ranked-bar"
-              style={{ background: CHART.accent }}
-              initial={{ width: 0 }}
-              whileInView={{ width: `${(r.value / max) * 100}%` }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </span>
-        </li>
-      ))}
+      {rows.map((r, i) => {
+        const expandable = Boolean(r.details?.length);
+        const isOpen = open === r.key;
+        const head = (
+          <>
+            <span className="ranked-name">
+              {r.icon}
+              {r.label}
+              {expandable && <span className={`chev ${isOpen ? 'open' : ''}`} aria-hidden="true" />}
+            </span>
+            <span className="ranked-figs">
+              <b>{formatINR(r.value)}</b>
+              <small>{Math.round(r.share * 100)}%</small>
+            </span>
+            <span className="ranked-track">
+              <motion.span
+                className="ranked-bar"
+                style={{ background: CHART.accent }}
+                initial={{ width: 0 }}
+                whileInView={{ width: `${(r.value / max) * 100}%` }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.7, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </span>
+          </>
+        );
+        const label = `${r.label}: ${formatINR(r.value)}, ${Math.round(r.share * 100)}%`;
+        return (
+          <li key={r.key}>
+            {expandable ? (
+              <button
+                type="button"
+                className="ranked-row as-button"
+                aria-expanded={isOpen}
+                aria-label={`${label}. ${isOpen ? 'Hide' : 'Show'} ${r.details!.length} spend${r.details!.length === 1 ? '' : 's'}`}
+                onClick={() => setOpen(isOpen ? null : r.key)}
+              >
+                {head}
+              </button>
+            ) : (
+              <div className="ranked-row" tabIndex={0} aria-label={label}>
+                {head}
+              </div>
+            )}
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.ul
+                  className="ranked-details"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  {r.details!.map((d) => (
+                    <li key={d.key}>
+                      <span>
+                        <b>{d.title}</b>
+                        <small>{d.sub}</small>
+                      </span>
+                      <span className="rd-amt">{formatINR(d.value)}</span>
+                    </li>
+                  ))}
+                </motion.ul>
+              )}
+            </AnimatePresence>
+          </li>
+        );
+      })}
     </ul>
   );
 }
