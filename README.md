@@ -26,6 +26,12 @@ Run `npm test` for the split and wrap-up maths tests.
 The app is published free on GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
 Open the Pages link in Safari → Share → **Add to Home Screen**. It then opens full-screen and works offline.
 
+## Moving data between laptop and phone
+
+At the bottom of the trips screen there's a small **Backup & move data** link.
+Export a backup file on one device, send it to the other (email, WhatsApp, Drive or iCloud), and import it there.
+"Add to this device" brings the file's trips over and keeps trips that only exist on the phone; "Replace everything" makes the device match the file.
+
 ## Build phases
 
 1. **Done:** trips, wallets and starting money, budget, expenses by category/date/phase, daily logbook.

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { db, type Trip } from '../db';
 import { tripStatus, type TripStatus } from '../lib/calc';
@@ -8,6 +9,9 @@ import { formatINR } from '../lib/money';
 import RouteLine from '../components/RouteLine';
 import { Coin, PlusIcon } from '../components/icons';
 import EmptySuitcase from '../components/EmptySuitcase';
+import BackupSheet from '../components/BackupSheet';
+import Toast from '../components/Toast';
+import { useToast } from '../components/useToast';
 
 const STATUS_LABEL: Record<TripStatus, string> = {
   upcoming: 'Upcoming',
@@ -19,6 +23,8 @@ const STATUS_ORDER: Record<TripStatus, number> = { ongoing: 0, upcoming: 1, comp
 
 export default function Home() {
   const trips = useLiveQuery(() => db.trips.toArray(), []);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const { toast, show, hide } = useToast();
   const totals = useLiveQuery(async () => {
     const map = new Map<string, number>();
     await db.expenses.each((e) => map.set(e.tripId, (map.get(e.tripId) ?? 0) + e.amount));
@@ -78,6 +84,26 @@ export default function Home() {
           </Link>
         </>
       )}
+
+      {/* Tucked away on purpose: only needed when moving data between laptop and phone. */}
+      <footer className="home-footer">
+        <button type="button" className="quiet-link" onClick={() => setBackupOpen(true)}>
+          Backup &amp; move data
+        </button>
+      </footer>
+
+      <Toast toast={toast} onHide={hide} />
+      <AnimatePresence>
+        {backupOpen && (
+          <BackupSheet
+            onClose={() => setBackupOpen(false)}
+            onImported={(m) => {
+              setBackupOpen(false);
+              show(m);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
