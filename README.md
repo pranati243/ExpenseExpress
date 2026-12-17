@@ -26,6 +26,10 @@ Run `npm test` for the split and wrap-up maths tests.
 The app is published free on GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
 Open the Pages link in Safari → Share → **Add to Home Screen**. It then opens full-screen and works offline.
 
+## Categories and types
+
+Each category can have optional **types** (e.g. Fuel, Train, Car rental inside Transport). Transport starts with nine you can rename or delete; add your own from the "Add type" chip when logging, or from **Categories** at the bottom of the trips screen. The Wrap-up breaks each category down by type.
+
 ## Moving data between laptop and phone
 
 At the bottom of the trips screen there's a small **Backup & move data** link (next to **Categories**), with a note of when you last backed up.

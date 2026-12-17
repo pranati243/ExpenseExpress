@@ -5,6 +5,8 @@ import { db, ME, newId, type Expense, type Phase, type Trip } from '../db';
 import { PHASE_LABEL, phaseForDate } from '../lib/calc';
 import type { CategoryId } from '../lib/categories';
 import CategoryPicker from './CategoryPicker';
+import SubtypePicker from './SubtypePicker';
+import { useCategories } from '../lib/useCategories';
 import { todayISO } from '../lib/dates';
 import { deleteExpense, LedgerError, personName, saveExpense, type DeleteSnapshot } from '../lib/ledger';
 import { parseINR, toInputString } from '../lib/money';
@@ -30,6 +32,13 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
 
   const [amount, setAmount] = useState(expense ? toInputString(expense.split?.total ?? expense.amount) : '');
   const [category, setCategory] = useState<CategoryId>(expense?.category ?? 'food');
+  const [subtypeId, setSubtypeId] = useState<string | undefined>(expense?.subtypeId);
+  const categories = useCategories();
+  // A type belongs to one category, so switching category clears it.
+  const pickCategory = (id: CategoryId) => {
+    if (id !== category) setSubtypeId(undefined);
+    setCategory(id);
+  };
   const [date, setDate] = useState(expense?.date ?? todayISO());
   const [walletId, setWalletId] = useState<string | undefined>(expense?.walletId ?? defaultWallet);
   const [note, setNote] = useState(expense?.note ?? '');
@@ -75,6 +84,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
       tripId: trip.id,
       amount: total,
       category,
+      subtypeId,
       date,
       phaseOverride: override === autoPhase ? undefined : override,
       note: note.trim(),
@@ -85,7 +95,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
       createdAt: expense?.createdAt ?? Date.now(),
     };
     try {
-      if (isRepayment) await db.expenses.put({ ...expense!, category, date, note: record.note, phaseOverride: record.phaseOverride });
+      if (isRepayment) await db.expenses.put({ ...expense!, category, subtypeId, date, note: record.note, phaseOverride: record.phaseOverride });
       else await saveExpense(trip, record);
     } catch (err) {
       return setError(err instanceof LedgerError ? err.message : 'Could not save. Try again.');
@@ -175,8 +185,10 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
 
           <div className="field">
             <span className="field-label">Category</span>
-            <CategoryPicker value={category} onChange={setCategory} />
+            <CategoryPicker value={category} onChange={pickCategory} />
           </div>
+
+          <SubtypePicker categoryId={category} color={categories.get(category).color} value={subtypeId} onChange={setSubtypeId} mode={trip.mode} />
 
           {trip.wallets.length > 0 && iPaySomething && !isRepayment && (
             <div className="field">

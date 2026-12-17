@@ -13,6 +13,30 @@ export interface CategoryTotal {
   share: number;
   /** The spends in this category, largest first. */
   items: Expense[];
+  /** The same spends split by type (e.g. Fuel, Train), largest first; spends with no type come last. */
+  groups: TypeGroup[];
+}
+
+export interface TypeGroup {
+  /** Undefined for spends that have no type. */
+  subtypeId?: string;
+  amount: number;
+  items: Expense[];
+}
+
+export function groupByType(items: Expense[]): TypeGroup[] {
+  const map = new Map<string, TypeGroup>();
+  for (const e of items) {
+    const key = e.subtypeId ?? '';
+    const g = map.get(key) ?? { subtypeId: e.subtypeId, amount: 0, items: [] };
+    g.amount += e.amount;
+    g.items.push(e);
+    map.set(key, g);
+  }
+  return [...map.values()].sort((a, b) => {
+    if (!a.subtypeId !== !b.subtypeId) return a.subtypeId ? -1 : 1;
+    return b.amount - a.amount;
+  });
 }
 
 export interface DayTotal {
@@ -81,6 +105,7 @@ export function computeWrapup(trip: Trip, expenses: Expense[], ious: Iou[], toda
       id,
       ...v,
       items: v.items.sort((a, b) => b.amount - a.amount || a.date.localeCompare(b.date)),
+      groups: groupByType(v.items),
       share: stats.spent > 0 ? v.amount / stats.spent : 0,
     }))
     .sort((a, b) => b.amount - a.amount || a.id.localeCompare(b.id));

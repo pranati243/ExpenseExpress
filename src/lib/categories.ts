@@ -3,9 +3,26 @@ export type CategoryId = string;
 
 export type BuiltinCategoryId = 'transport' | 'stay' | 'food' | 'activities' | 'shopping' | 'docs' | 'gear' | 'misc';
 
-/** Icon names: the built-in ones plus the extra set offered for your own categories. */
-export const EXTRA_ICONS = ['gift', 'health', 'camera', 'fuel', 'coffee', 'boat', 'phone', 'receipt'] as const;
-export type IconName = BuiltinCategoryId | (typeof EXTRA_ICONS)[number];
+/** Icons you can pick for your own categories and types. */
+export const ICON_CHOICES = [
+  'plane',
+  'train',
+  'bus',
+  'car',
+  'taxi',
+  'auto',
+  'bike',
+  'fuel',
+  'parking',
+  'boat',
+  'gift',
+  'health',
+  'camera',
+  'coffee',
+  'phone',
+  'receipt',
+] as const;
+export type IconName = BuiltinCategoryId | (typeof ICON_CHOICES)[number];
 
 export interface Category {
   id: CategoryId;
@@ -28,6 +45,27 @@ export const CATEGORIES: Category[] = [
 
 /** Swatches offered for your own categories. */
 export const CUSTOM_COLORS = ['#B5442E', '#2F6F9F', '#2E8A6E', '#7A5BA6', '#C04A6B', '#8C6A2F', '#1F6F6B', '#C8642E'];
+
+/** A kind of spend inside a category, e.g. Fuel inside Transport. Stored, so you can edit them all. */
+export interface Subtype {
+  id: string;
+  categoryId: CategoryId;
+  label: string;
+  icon: IconName;
+}
+
+/** The types Transport starts with. Fixed ids so devices and backups agree on them. */
+export const DEFAULT_SUBTYPES: Subtype[] = [
+  { id: 'st-flight', categoryId: 'transport', label: 'Flights', icon: 'plane' },
+  { id: 'st-train', categoryId: 'transport', label: 'Train', icon: 'train' },
+  { id: 'st-bus', categoryId: 'transport', label: 'Bus', icon: 'bus' },
+  { id: 'st-cab', categoryId: 'transport', label: 'Cab & auto', icon: 'auto' },
+  { id: 'st-car-rental', categoryId: 'transport', label: 'Car rental', icon: 'car' },
+  { id: 'st-bike-rental', categoryId: 'transport', label: 'Bike rental', icon: 'bike' },
+  { id: 'st-fuel', categoryId: 'transport', label: 'Fuel', icon: 'fuel' },
+  { id: 'st-tolls', categoryId: 'transport', label: 'Tolls & parking', icon: 'parking' },
+  { id: 'st-ferry', categoryId: 'transport', label: 'Ferry', icon: 'boat' },
+];
 
 export const BUILTIN_IDS = new Set<string>(CATEGORIES.map((c) => c.id));
 

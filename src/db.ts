@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { CategoryId, IconName } from './lib/categories';
+import { DEFAULT_SUBTYPES, type CategoryId, type IconName } from './lib/categories';
 
 export type WalletKind = 'cash' | 'card' | 'upi' | 'other';
 
@@ -72,6 +72,8 @@ export interface Expense {
   phaseOverride?: Phase;
   note: string;
   walletId?: string;
+  /** Optional kind of spend inside the category, e.g. Fuel inside Transport. */
+  subtypeId?: string;
   /** Present when the bill was shared with buddies. */
   split?: Split;
   /** Present when this entry is a repayment of an "I owe" IOU. */
@@ -118,11 +120,23 @@ export interface StoredCategory {
   createdAt: number;
 }
 
+/** A type inside a category. The Transport defaults are seeded here so they can be renamed or deleted too. */
+export interface StoredSubtype {
+  id: string;
+  categoryId: CategoryId;
+  label: string;
+  icon: IconName;
+  createdAt: number;
+}
+
+const seedSubtypes = (): StoredSubtype[] => DEFAULT_SUBTYPES.map((t, i) => ({ ...t, createdAt: i }));
+
 export const db = new Dexie('ExpenseExpress') as Dexie & {
   trips: EntityTable<Trip, 'id'>;
   expenses: EntityTable<Expense, 'id'>;
   ious: EntityTable<Iou, 'id'>;
   categories: EntityTable<StoredCategory, 'id'>;
+  subtypes: EntityTable<StoredSubtype, 'id'>;
 };
 
 db.version(1).stores({
@@ -141,6 +155,22 @@ db.version(3).stores({
   expenses: 'id, tripId, date, [tripId+date], iouId, category',
   ious: 'id, tripId, personId, sourceExpenseId, category',
   categories: 'id, createdAt',
+});
+
+db.version(4)
+  .stores({
+    trips: 'id, createdAt',
+    expenses: 'id, tripId, date, [tripId+date], iouId, category, subtypeId',
+    ious: 'id, tripId, personId, sourceExpenseId, category',
+    categories: 'id, createdAt',
+    subtypes: 'id, categoryId, createdAt',
+  })
+  // Existing installs get the Transport types once, on upgrade.
+  .upgrade((tx) => tx.table('subtypes').bulkPut(seedSubtypes()));
+
+// Fresh installs get them when the database is first created.
+db.on('populate', (tx) => {
+  tx.table('subtypes').bulkAdd(seedSubtypes());
 });
 
 /** crypto.randomUUID needs a secure context, which a phone on the laptop's LAN address is not. */

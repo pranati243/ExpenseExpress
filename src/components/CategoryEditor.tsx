@@ -1,19 +1,10 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { CUSTOM_COLORS, EXTRA_ICONS, type Category, type IconName } from '../lib/categories';
+import { CUSTOM_COLORS, ICON_CHOICES, type Category, type IconName } from '../lib/categories';
+import { ICON_LABEL } from '../lib/iconLabels';
 import { addCategory, categoryUsage, deleteCategory, updateCategory } from '../lib/categoryStore';
 import { CategoryIcon } from './icons';
 
-const ICON_LABEL: Record<(typeof EXTRA_ICONS)[number], string> = {
-  gift: 'Gift',
-  health: 'Health',
-  camera: 'Camera',
-  fuel: 'Fuel',
-  coffee: 'Coffee',
-  boat: 'Boat',
-  phone: 'Phone',
-  receipt: 'Receipt',
-};
 
 /** Make a new category, or edit/delete one you made. */
 export default function CategoryEditor({
@@ -81,7 +72,7 @@ export default function CategoryEditor({
         </div>
 
         <div className="icon-picks" role="radiogroup" aria-label="Icon">
-          {EXTRA_ICONS.map((name) => (
+          {ICON_CHOICES.map((name) => (
             <button
               type="button"
               key={name}

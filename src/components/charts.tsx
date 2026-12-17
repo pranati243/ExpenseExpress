@@ -61,6 +61,16 @@ export interface RankedRow {
   share: number;
   /** When given, tapping the row opens a list of what makes up its total. */
   details?: RankedDetail[];
+  /** Optional split of the details by type; shown instead of the flat list when there are named types. */
+  groups?: RankedGroup[];
+}
+
+export interface RankedGroup {
+  key: string;
+  label: string;
+  icon?: React.ReactNode;
+  value: number;
+  items: RankedDetail[];
 }
 
 export function RankedBars({ rows }: { rows: RankedRow[] }) {
@@ -121,15 +131,48 @@ export function RankedBars({ rows }: { rows: RankedRow[] }) {
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.25 }}
                 >
-                  {r.details!.map((d) => (
-                    <li key={d.key}>
-                      <span>
-                        <b>{d.title}</b>
-                        <small>{d.sub}</small>
-                      </span>
-                      <span className="rd-amt">{formatINR(d.value)}</span>
-                    </li>
-                  ))}
+                  {r.groups && r.groups.some((g) => g.key !== '') ? (
+                    r.groups.map((g) => (
+                      <li key={g.key} className="rd-group">
+                        <div className="rd-group-head">
+                          <span className="rd-group-name">
+                            {g.icon}
+                            {g.label}
+                          </span>
+                          <span className="rd-amt">{formatINR(g.value)}</span>
+                        </div>
+                        <span className="rd-group-track">
+                          <motion.span
+                            style={{ background: CHART.accentLight }}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${(g.value / r.value) * 100}%` }}
+                            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                          />
+                        </span>
+                        <ul>
+                          {g.items.map((d) => (
+                            <li key={d.key}>
+                              <span>
+                                <b>{d.title}</b>
+                                <small>{d.sub}</small>
+                              </span>
+                              <span className="rd-amt light">{formatINR(d.value)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))
+                  ) : (
+                    r.details!.map((d) => (
+                      <li key={d.key}>
+                        <span>
+                          <b>{d.title}</b>
+                          <small>{d.sub}</small>
+                        </span>
+                        <span className="rd-amt">{formatINR(d.value)}</span>
+                      </li>
+                    ))
+                  )}
                 </motion.ul>
               )}
             </AnimatePresence>

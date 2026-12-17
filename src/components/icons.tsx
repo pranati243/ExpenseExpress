@@ -146,30 +146,6 @@ const ReceiptIcon = (p: IconProps) => (
   </Svg>
 );
 
-const CATEGORY_ICON: Record<IconName, (p: IconProps) => React.JSX.Element> = {
-  transport: PlaneIcon,
-  stay: BedIcon,
-  food: BowlIcon,
-  activities: TicketIcon,
-  shopping: BagIcon,
-  docs: PassportIcon,
-  gear: BackpackIcon,
-  misc: TagIcon,
-  gift: GiftIcon,
-  health: HealthIcon,
-  camera: CameraIcon,
-  fuel: FuelIcon,
-  coffee: CoffeeIcon,
-  boat: BoatIcon,
-  phone: PhoneIcon,
-  receipt: ReceiptIcon,
-};
-
-export function CategoryIcon({ icon, ...p }: IconProps & { icon: IconName }) {
-  const Icon = CATEGORY_ICON[icon] ?? TagIcon;
-  return <Icon {...p} />;
-}
-
 /* ---------- Travel modes (side-on, facing right) ---------- */
 
 export const TrainIcon = (p: IconProps) => (
@@ -206,6 +182,83 @@ export function TravelIcon({ mode, ...p }: IconProps & { mode?: string }) {
   if (mode === 'car') return <CarIcon {...p} />;
   if (mode === 'bus') return <BusIcon {...p} />;
   return <PlaneIcon {...p} className={`${p.className ?? ''} tilt`.trim()} />;
+}
+
+/** Transport as a whole: two stops joined by a winding route. */
+const RouteIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="6" cy="6" r="2.2" />
+    <path d="M18 21s4-4.2 4-7a4 4 0 0 0-8 0c0 2.8 4 7 4 7Z" />
+    <circle cx="18" cy="14" r="1.2" />
+    <path d="M6 8.5v3a3 3 0 0 0 3 3h1.5a2.5 2.5 0 0 1 0 5H8" strokeDasharray="2 2.2" />
+  </Svg>
+);
+
+const TaxiIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5.3 17H3v-3.6c0-.8.5-1.5 1.2-1.8l1.5-.6 1.8-3.4A2 2 0 0 1 9.3 6.5h5.4a2 2 0 0 1 1.8 1.1l1.8 3.4 1.5.6c.7.3 1.2 1 1.2 1.8V17h-2.3M9.7 17h4.6" />
+    <path d="M10 6.5V4.2h4v2.3M6.2 11h11.6" />
+    <circle cx="7.5" cy="17" r="2.2" />
+    <circle cx="16.5" cy="17" r="2.2" />
+  </Svg>
+);
+
+/** Auto-rickshaw, side-on. */
+const AutoIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4.5 16.5H3V9.5C3 7 5 5 7.5 5h7c2 0 3.3 1.3 3.8 3l1.7 5.5h1.5v3h-2.3M7.9 16.5h7.6" />
+    <path d="M3 10h9.5V5.2M12.5 10l5.6 3.5" />
+    <circle cx="6.2" cy="17" r="1.8" />
+    <circle cx="17.3" cy="17" r="1.8" />
+  </Svg>
+);
+
+/** Scooter. */
+const BikeIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="5.5" cy="17" r="2.5" />
+    <circle cx="18.5" cy="17" r="2.5" />
+    <path d="M8 17h6.5l2-7.5H19M16.5 9.5 15 6h-2.5M3.5 13.5h6l2 3.5" />
+  </Svg>
+);
+
+const ParkingIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+    <path d="M9.5 17V7.5h3.3a2.8 2.8 0 0 1 0 5.6H9.5" />
+  </Svg>
+);
+
+const CATEGORY_ICON: Record<IconName, (p: IconProps) => React.JSX.Element> = {
+  transport: RouteIcon,
+  plane: PlaneIcon,
+  train: TrainIcon,
+  bus: BusIcon,
+  car: CarIcon,
+  taxi: TaxiIcon,
+  auto: AutoIcon,
+  bike: BikeIcon,
+  parking: ParkingIcon,
+  stay: BedIcon,
+  food: BowlIcon,
+  activities: TicketIcon,
+  shopping: BagIcon,
+  docs: PassportIcon,
+  gear: BackpackIcon,
+  misc: TagIcon,
+  gift: GiftIcon,
+  health: HealthIcon,
+  camera: CameraIcon,
+  fuel: FuelIcon,
+  coffee: CoffeeIcon,
+  boat: BoatIcon,
+  phone: PhoneIcon,
+  receipt: ReceiptIcon,
+};
+
+export function CategoryIcon({ icon, ...p }: IconProps & { icon: IconName }) {
+  const Icon = CATEGORY_ICON[icon] ?? TagIcon;
+  return <Icon {...p} />;
 }
 
 /* ---------- Wallet icons ---------- */

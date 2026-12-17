@@ -5,7 +5,7 @@ import { Link, Navigate, useParams } from 'react-router';
 import { db, type Expense, type Phase, type Trip } from '../db';
 import { computeStats, groupByDay, PHASE_LABEL, phaseOf, tripLength, tripStatus, type TripStats } from '../lib/calc';
 import { useCategories } from '../lib/useCategories';
-import type { Category } from '../lib/categories';
+import type { Category, Subtype } from '../lib/categories';
 import { daysBetween, formatDay, formatRange, todayISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
 import AnimatedAmount from '../components/AnimatedAmount';
@@ -151,7 +151,7 @@ export default function TripDashboard() {
                 <AnimatePresence initial={false}>
                   {d.items.map((e) => (
                     <motion.div key={e.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                      <ExpenseRow trip={trip} expense={e} cat={categories.get(e.category)} onOpen={() => setSheet({ expense: e })} />
+                      <ExpenseRow trip={trip} expense={e} cat={categories.get(e.category)} type={categories.getSubtype(e.subtypeId)} onOpen={() => setSheet({ expense: e })} />
                     </motion.div>
                   ))}
                 </AnimatePresence>
@@ -292,7 +292,9 @@ function Stat({ k, v }: { k: string; v: string }) {
   );
 }
 
-function ExpenseRow({ trip, expense, cat, onOpen }: { trip: Trip; expense: Expense; cat: Category; onOpen: () => void }) {
+function ExpenseRow({ trip, expense, cat, type, onOpen }: { trip: Trip; expense: Expense; cat: Category; type?: Subtype; onOpen: () => void }) {
+  // The title already says the type or category when there's no note, so the sub line skips repeating it.
+  const subKind = expense.note ? (type ? `${cat.label} · ${type.label}` : cat.label) : type ? cat.label : null;
   const wallet = trip.wallets.find((w) => w.id === expense.walletId);
   const split = expense.split;
   const ways = split?.shares.length ?? 0;
@@ -300,15 +302,15 @@ function ExpenseRow({ trip, expense, cat, onOpen }: { trip: Trip; expense: Expen
   return (
     <button className="entry" onClick={onOpen}>
       <span className="entry-icon" style={{ '--c': cat.color } as React.CSSProperties}>
-        <CategoryIcon icon={cat.icon} size={20} />
+        <CategoryIcon icon={type?.icon ?? cat.icon} size={20} />
       </span>
       <span className="entry-main">
         <span className="entry-title" style={{ display: 'block' }}>
-          {expense.note || cat.label}
+          {expense.note || type?.label || cat.label}
         </span>
         <span className="entry-sub">
-          {expense.note ? cat.label : null}
-          {expense.note && wallet ? ' · ' : null}
+          {subKind}
+          {subKind && wallet ? ' · ' : null}
           {wallet && (
             <>
               <WalletIcon kind={wallet.kind} size={13} /> {wallet.name}

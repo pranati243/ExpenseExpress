@@ -1,14 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
-import { CATEGORIES } from '../lib/categories';
+import { DEFAULT_SUBTYPES, type Category, type Subtype } from '../lib/categories';
+import { restoreDefaultSubtypes } from '../lib/categoryStore';
 import { useCategories } from '../lib/useCategories';
 import CategoryEditor from './CategoryEditor';
 import { CategoryIcon, CloseIcon, PencilIcon, PlusIcon } from './icons';
+import SubtypeEditor from './SubtypeEditor';
 
 export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
-  const { all, custom } = useCategories();
-  const [editing, setEditing] = useState<string | 'new' | null>(null);
-  const taken = all.map((c) => c.label);
+  const { all, subtypesOf } = useCategories();
+  const [open, setOpen] = useState<string | null>(null);
+  const [addingCategory, setAddingCategory] = useState(false);
 
   return (
     <>
@@ -16,7 +18,7 @@ export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
       <motion.div
         className="sheet"
         role="dialog"
-        aria-label="Categories"
+        aria-label="Categories and types"
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
@@ -29,43 +31,135 @@ export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
             <CloseIcon size={20} />
           </button>
         </div>
+        <p className="hint" style={{ marginTop: -4 }}>
+          Tap a category to add, rename or delete its types (like Fuel or Train inside Transport).
+        </p>
 
-        <div className="form">
-          <div className="field">
-            <span className="field-label">Yours</span>
-            {custom.length === 0 && editing !== 'new' && <div className="hint">None yet. Make one here, or from "New" when you log a spend.</div>}
-            <div className="cat-list">
-              {custom.map((c) => (
-                <div key={c.id}>
-                  <button type="button" className="cat-list-row" onClick={() => setEditing(editing === c.id ? null : c.id)} aria-expanded={editing === c.id}>
-                    <span className="cat-dot" style={{ '--c': c.color } as React.CSSProperties}>
-                      <CategoryIcon icon={c.icon} size={18} />
-                    </span>
-                    <b>{c.label}</b>
-                    <PencilIcon size={16} />
+        <div className="cat-list">
+          {all.map((c) => (
+            <CategoryRow key={c.id} category={c} types={subtypesOf(c.id)} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} allLabels={all.map((x) => x.label)} />
+          ))}
+        </div>
+
+        <AnimatePresence>
+          {addingCategory && (
+            <CategoryEditor
+              taken={all.map((c) => c.label)}
+              onCancel={() => setAddingCategory(false)}
+              onDone={(id) => {
+                setAddingCategory(false);
+                if (id) setOpen(id);
+              }}
+            />
+          )}
+        </AnimatePresence>
+        {!addingCategory && (
+          <button type="button" className="add-wallet" onClick={() => setAddingCategory(true)}>
+            <PlusIcon size={18} /> New category
+          </button>
+        )}
+      </motion.div>
+    </>
+  );
+}
+
+function CategoryRow({
+  category,
+  types,
+  open,
+  onToggle,
+  allLabels,
+}: {
+  category: Category;
+  types: Subtype[];
+  open: boolean;
+  onToggle: () => void;
+  allLabels: string[];
+}) {
+  const [editingCategory, setEditingCategory] = useState(false);
+  const [editingType, setEditingType] = useState<string | 'new' | null>(null);
+  const missingDefaults = category.id === 'transport' ? DEFAULT_SUBTYPES.filter((d) => !types.some((t) => t.id === d.id)).length : 0;
+
+  return (
+    <div>
+      <button type="button" className="cat-list-row" onClick={onToggle} aria-expanded={open}>
+        <span className="cat-dot" style={{ '--c': category.color } as React.CSSProperties}>
+          <CategoryIcon icon={category.icon} size={18} />
+        </span>
+        <b>{category.label}</b>
+        <small className="type-count">{types.length ? `${types.length} type${types.length === 1 ? '' : 's'}` : 'No types'}</small>
+        <span className={`chev ${open ? 'open' : ''}`} aria-hidden="true" />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div className="cat-panel" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+            {category.custom && !editingCategory && (
+              <button type="button" className="link-btn" onClick={() => setEditingCategory(true)}>
+                <PencilIcon size={14} /> Rename, recolour or delete this category
+              </button>
+            )}
+            <AnimatePresence>
+              {editingCategory && (
+                <CategoryEditor
+                  category={category}
+                  taken={allLabels}
+                  onCancel={() => setEditingCategory(false)}
+                  onDone={() => setEditingCategory(false)}
+                />
+              )}
+            </AnimatePresence>
+
+            <div className="type-list">
+              {types.map((t) => (
+                <div key={t.id}>
+                  <button type="button" className="type-row" onClick={() => setEditingType(editingType === t.id ? null : t.id)} aria-expanded={editingType === t.id}>
+                    <CategoryIcon icon={t.icon} size={18} />
+                    <span>{t.label}</span>
+                    <PencilIcon size={14} />
                   </button>
                   <AnimatePresence>
-                    {editing === c.id && <CategoryEditor category={c} taken={taken} onCancel={() => setEditing(null)} onDone={() => setEditing(null)} />}
+                    {editingType === t.id && (
+                      <SubtypeEditor
+                        categoryId={category.id}
+                        subtype={t}
+                        color={category.color}
+                        taken={types.map((x) => x.label)}
+                        onCancel={() => setEditingType(null)}
+                        onDone={() => setEditingType(null)}
+                      />
+                    )}
                   </AnimatePresence>
                 </div>
               ))}
             </div>
-            <AnimatePresence>
-              {editing === 'new' && <CategoryEditor taken={taken} onCancel={() => setEditing(null)} onDone={() => setEditing(null)} />}
-            </AnimatePresence>
-            {editing !== 'new' && (
-              <button type="button" className="add-wallet" onClick={() => setEditing('new')}>
-                <PlusIcon size={18} /> New category
-              </button>
-            )}
-          </div>
 
-          <div className="field">
-            <span className="field-label">Built in</span>
-            <div className="hint">{CATEGORIES.map((c) => c.label).join(' · ')}</div>
-          </div>
-        </div>
-      </motion.div>
-    </>
+            <AnimatePresence>
+              {editingType === 'new' && (
+                <SubtypeEditor
+                  categoryId={category.id}
+                  color={category.color}
+                  taken={types.map((x) => x.label)}
+                  onCancel={() => setEditingType(null)}
+                  onDone={() => setEditingType(null)}
+                />
+              )}
+            </AnimatePresence>
+            {editingType !== 'new' && (
+              <div className="panel-actions">
+                <button type="button" className="chip add-chip" onClick={() => setEditingType('new')}>
+                  <PlusIcon size={16} /> Add type
+                </button>
+                {missingDefaults > 0 && (
+                  <button type="button" className="link-btn" onClick={() => restoreDefaultSubtypes()}>
+                    Bring back {missingDefaults} starter type{missingDefaults === 1 ? '' : 's'}
+                  </button>
+                )}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

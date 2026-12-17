@@ -16,12 +16,13 @@ const trip = (id: string, name: string) => ({
 
 const sample: Backup = {
   kind: BACKUP_KIND,
-  version: 2,
+  version: 3,
   exportedAt: '2026-12-17T10:00:00.000Z',
   trips: [trip('a', 'Goa'), trip('b', 'Manali')],
   expenses: [{ id: 'e1', tripId: 'a', amount: 5000, category: 'food', date: '2026-12-15', note: '', createdAt: 1 }],
   ious: [{ id: 'i1', tripId: 'b', personId: 'p', direction: 'owesMe', amount: 100, reason: '', category: 'food', date: '2026-12-15', payments: [], createdAt: 1 }],
   categories: [{ id: 'c-1', label: 'Gifts', color: '#B5442E', icon: 'gift', createdAt: 1 }],
+  subtypes: [{ id: 'st-metro', categoryId: 'transport', label: 'Metro', icon: 'train', createdAt: 1 }],
 };
 
 describe('parseBackup', () => {
@@ -35,8 +36,14 @@ describe('parseBackup', () => {
   });
 
   it('still reads version 1 backups, which had no categories', () => {
-    const v1 = { ...sample, version: 1, categories: undefined };
+    const v1 = { ...sample, version: 1, categories: undefined, subtypes: undefined };
     expect(parseBackup(JSON.stringify(v1)).categories).toEqual([]);
+  });
+
+  it('keeps types, and leaves them unset for older backups so they do not wipe this device', () => {
+    expect(parseBackup(JSON.stringify(sample)).subtypes).toEqual(sample.subtypes);
+    const v2 = { ...sample, version: 2, subtypes: undefined };
+    expect(parseBackup(JSON.stringify(v2)).subtypes).toBeUndefined();
   });
 
   it('tolerates whitespace around pasted text', () => {

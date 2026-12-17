@@ -2886,6 +2886,127 @@ textarea.input {
   white-space: nowrap;
 }
 
+.chip.add-chip {
+  border-style: dashed;
+  color: var(--ink-soft);
+  padding-left: 12px;
+}
+
+.type-count {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cat-panel {
+  overflow: hidden;
+  margin: 6px 0 4px 20px;
+  padding: 4px 0 8px 14px;
+  border-left: 2px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.cat-panel > .link-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.type-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  text-align: left;
+}
+
+.type-row span {
+  flex: 1;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.panel-actions .link-btn {
+  font-size: 13px;
+}
+
+/* Type groups inside an expanded wrap-up category */
+.ranked-details li.rd-group {
+  display: block;
+  padding: 8px 0;
+}
+
+.rd-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.rd-group-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.rd-group-track {
+  display: block;
+  height: 6px;
+  margin: 5px 0 2px;
+}
+
+.rd-group-track span {
+  display: block;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+}
+
+.rd-group ul {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0 0 0 20px;
+}
+
+.rd-group ul li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.rd-amt.light {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

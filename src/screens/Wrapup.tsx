@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { db, type Trip } from '../db';
+import { db, type Expense, type Trip } from '../db';
 import { placeCode } from '../lib/calc';
 import { useCategories } from '../lib/useCategories';
 import { formatDay, formatRange, formatShort } from '../lib/dates';
@@ -30,6 +30,15 @@ export default function Wrapup() {
   if (!trip || !expenses || !ious || !data) return <div className="app" />;
 
   const openIous = ious.filter((i) => !isSettled(i)).length;
+  const detailOf = (e: Expense) => {
+    const t = categories.getSubtype(e.subtypeId);
+    return {
+      key: e.id,
+      title: e.note || t?.label || categories.get(e.category).label,
+      sub: `${formatShort(e.date)}${e.split ? ' · your share' : ''}${e.iouId ? ' · paid back' : ''}`,
+      value: e.amount,
+    };
+  };
 
   return (
     <div className="app">
@@ -60,12 +69,17 @@ export default function Wrapup() {
                     label: cat.label,
                     value: c.amount,
                     share: c.share,
-                    details: c.items.map((e) => ({
-                      key: e.id,
-                      title: e.note || cat.label,
-                      sub: `${formatShort(e.date)}${e.split ? ' · your share' : ''}${e.iouId ? ' · paid back' : ''}`,
-                      value: e.amount,
-                    })),
+                    details: c.items.map(detailOf),
+                    groups: c.groups.map((g) => {
+                      const t = categories.getSubtype(g.subtypeId);
+                      return {
+                        key: g.subtypeId ?? '',
+                        label: t?.label ?? (g.subtypeId ? 'Deleted type' : 'No type'),
+                        icon: t ? <CategoryIcon icon={t.icon} size={14} /> : undefined,
+                        value: g.amount,
+                        items: g.items.map(detailOf),
+                      };
+                    }),
                     icon: (
                       <span className="mini-cat" style={{ '--c': cat.color } as React.CSSProperties}>
                         <CategoryIcon icon={cat.icon} size={15} />

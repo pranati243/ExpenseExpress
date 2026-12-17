@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Expense, Iou, Trip } from '../db';
-import { computeWrapup } from './wrapup';
+import { computeWrapup, groupByType } from './wrapup';
 
 const R = (rupees: number) => rupees * 100;
 
@@ -84,5 +84,23 @@ describe('computeWrapup', () => {
     const live = computeWrapup(trip, expenses, ious, '2026-12-15');
     expect(live.status).toBe('ongoing');
     expect(live.days).toHaveLength(2);
+  });
+});
+
+describe('groupByType', () => {
+  it('totals each type, largest first, with untyped spends last', () => {
+    const items = [
+      exp(500, '2026-12-14', 'transport', { subtypeId: 'st-fuel' }),
+      exp(2000, '2026-12-14', 'transport'),
+      exp(1200, '2026-12-15', 'transport', { subtypeId: 'st-train' }),
+      exp(700, '2026-12-16', 'transport', { subtypeId: 'st-fuel' }),
+    ];
+    const groups = groupByType(items);
+    expect(groups.map((g) => [g.subtypeId, g.amount])).toEqual([
+      ['st-fuel', R(1200)],
+      ['st-train', R(1200)],
+      [undefined, R(2000)],
+    ]);
+    expect(groups[0].items).toHaveLength(2);
   });
 });
