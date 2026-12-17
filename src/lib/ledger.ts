@@ -78,21 +78,38 @@ export async function saveExpense(trip: Trip, expense: Expense): Promise<void> {
 }
 
 /** Deletes an expense and any untouched IOUs it created. Refuses if one of those IOUs has payments. */
-export async function deleteExpense(trip: Trip, expense: Expense): Promise<void> {
-  await db.transaction('rw', db.expenses, db.ious, async () => {
+/** What a delete removed or changed, so it can be put back exactly. */
+export interface DeleteSnapshot {
+  expense: Expense;
+  /** IOUs as they were before the delete (removed ones, or one whose payment was dropped). */
+  ious: Iou[];
+}
+
+export async function deleteExpense(trip: Trip, expense: Expense): Promise<DeleteSnapshot> {
+  return db.transaction('rw', db.expenses, db.ious, async () => {
+    const current = (await db.expenses.get(expense.id)) ?? expense;
     if (expense.iouId) {
       const iou = await db.ious.get(expense.iouId);
       if (iou) {
         await db.ious.update(iou.id, { payments: iou.payments.filter((p) => p.expenseId !== expense.id) });
       }
       await db.expenses.delete(expense.id);
-      return;
+      return { expense: current, ious: iou ? [iou] : [] };
     }
     const linked = await db.ious.where('sourceExpenseId').equals(expense.id).toArray();
     const settled = linked.find((i) => i.payments.length > 0);
     if (settled) throw new LedgerError(`${personName(trip, settled.personId)} has a payment recorded on this bill. Undo it in the Ledger first.`);
     await db.ious.bulkDelete(linked.map((i) => i.id));
     await db.expenses.delete(expense.id);
+    return { expense: current, ious: linked };
+  });
+}
+
+/** Puts back what deleteExpense removed. */
+export async function restoreDeleted(snap: DeleteSnapshot): Promise<void> {
+  await db.transaction('rw', db.expenses, db.ious, async () => {
+    await db.expenses.put(snap.expense);
+    await db.ious.bulkPut(snap.ious);
   });
 }
 

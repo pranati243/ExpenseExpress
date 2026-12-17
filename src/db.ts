@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { CategoryId } from './lib/categories';
+import type { CategoryId, IconName } from './lib/categories';
 
 export type WalletKind = 'cash' | 'card' | 'upi' | 'other';
 
@@ -105,10 +105,20 @@ export interface Iou {
   createdAt: number;
 }
 
+/** A category you made yourself. Built-in ones live in code, not here. */
+export interface StoredCategory {
+  id: string;
+  label: string;
+  color: string;
+  icon: IconName;
+  createdAt: number;
+}
+
 export const db = new Dexie('ExpenseExpress') as Dexie & {
   trips: EntityTable<Trip, 'id'>;
   expenses: EntityTable<Expense, 'id'>;
   ious: EntityTable<Iou, 'id'>;
+  categories: EntityTable<StoredCategory, 'id'>;
 };
 
 db.version(1).stores({
@@ -120,6 +130,13 @@ db.version(2).stores({
   trips: 'id, createdAt',
   expenses: 'id, tripId, date, [tripId+date], iouId',
   ious: 'id, tripId, personId, sourceExpenseId',
+});
+
+db.version(3).stores({
+  trips: 'id, createdAt',
+  expenses: 'id, tripId, date, [tripId+date], iouId, category',
+  ious: 'id, tripId, personId, sourceExpenseId, category',
+  categories: 'id, createdAt',
 });
 
 /** crypto.randomUUID needs a secure context, which a phone on the laptop's LAN address is not. */

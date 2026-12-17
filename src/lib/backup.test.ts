@@ -16,17 +16,27 @@ const trip = (id: string, name: string) => ({
 
 const sample: Backup = {
   kind: BACKUP_KIND,
-  version: 1,
+  version: 2,
   exportedAt: '2026-12-17T10:00:00.000Z',
   trips: [trip('a', 'Goa'), trip('b', 'Manali')],
   expenses: [{ id: 'e1', tripId: 'a', amount: 5000, category: 'food', date: '2026-12-15', note: '', createdAt: 1 }],
   ious: [{ id: 'i1', tripId: 'b', personId: 'p', direction: 'owesMe', amount: 100, reason: '', category: 'food', date: '2026-12-15', payments: [], createdAt: 1 }],
+  categories: [{ id: 'c-1', label: 'Gifts', color: '#B5442E', icon: 'gift', createdAt: 1 }],
 };
 
 describe('parseBackup', () => {
   it('reads a valid backup', () => {
     const b = parseBackup(JSON.stringify(sample));
     expect(b.trips).toHaveLength(2);
+  });
+
+  it('keeps your own categories', () => {
+    expect(parseBackup(JSON.stringify(sample)).categories).toEqual(sample.categories);
+  });
+
+  it('still reads version 1 backups, which had no categories', () => {
+    const v1 = { ...sample, version: 1, categories: undefined };
+    expect(parseBackup(JSON.stringify(v1)).categories).toEqual([]);
   });
 
   it('tolerates whitespace around pasted text', () => {
@@ -64,5 +74,6 @@ describe('planImport', () => {
     expect(plan.removedTrips).toEqual(['Phone-only trip']);
     expect(plan.expenses).toBe(1);
     expect(plan.ious).toBe(1);
+    expect(plan.categories).toBe(1);
   });
 });

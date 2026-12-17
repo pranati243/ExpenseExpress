@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { db, type Trip } from '../db';
 import { placeCode } from '../lib/calc';
-import { getCategory } from '../lib/categories';
+import { useCategories } from '../lib/useCategories';
 import { formatDay, formatRange, formatShort } from '../lib/dates';
 import { isSettled, personName } from '../lib/ledger';
 import { formatINR } from '../lib/money';
@@ -12,6 +12,7 @@ import { initials } from '../lib/people';
 import { renderToPng, shareOrDownload } from '../lib/shareImage';
 import { computeWrapup, type Wrapup as WrapupData } from '../lib/wrapup';
 import AnimatedAmount from '../components/AnimatedAmount';
+import CoinShower from '../components/CoinShower';
 import { DayColumns, Meter, PhaseBar, RankedBars } from '../components/charts';
 import { CategoryIcon, WalletIcon } from '../components/icons';
 import TripHeader from '../components/TripHeader';
@@ -23,6 +24,7 @@ export default function Wrapup() {
   const ious = useLiveQuery(() => db.ious.where('tripId').equals(id).toArray(), [id]);
   const data = useMemo(() => (trip && expenses && ious ? computeWrapup(trip, expenses, ious) : null), [trip, expenses, ious]);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const categories = useCategories();
 
   if (trip === null) return <Navigate to="/" replace />;
   if (!trip || !expenses || !ious || !data) return <div className="app" />;
@@ -32,6 +34,8 @@ export default function Wrapup() {
   return (
     <div className="app">
       <TripHeader trip={trip} active="wrapup" openCount={openIous} />
+      {/* Outside the receipt: its thud animation and torn-edge mask would trap and clip the coins. */}
+      {data.status === 'completed' && data.saved !== null && data.saved > 0 && <CoinShower />}
 
       <div ref={sheetRef} className="wrap-sheet">
         <Receipt trip={trip} w={data} />
@@ -50,7 +54,7 @@ export default function Wrapup() {
             <Section title="Where it went">
               <RankedBars
                 rows={data.categories.map((c) => {
-                  const cat = getCategory(c.id);
+                  const cat = categories.get(c.id);
                   return {
                     key: c.id,
                     label: cat.label,
@@ -58,7 +62,7 @@ export default function Wrapup() {
                     share: c.share,
                     icon: (
                       <span className="mini-cat" style={{ '--c': cat.color } as React.CSSProperties}>
-                        <CategoryIcon id={c.id} size={15} />
+                        <CategoryIcon icon={cat.icon} size={15} />
                       </span>
                     ),
                   };
@@ -105,7 +109,7 @@ export default function Wrapup() {
               <Section title="Top spends">
                 <ol className="top-list">
                   {data.top.map((e, i) => {
-                    const cat = getCategory(e.category);
+                    const cat = categories.get(e.category);
                     return (
                       <motion.li
                         key={e.id}
@@ -116,7 +120,7 @@ export default function Wrapup() {
                       >
                         <span className="rank">{i + 1}</span>
                         <span className="mini-cat" style={{ '--c': cat.color } as React.CSSProperties}>
-                          <CategoryIcon id={e.category} size={15} />
+                          <CategoryIcon icon={cat.icon} size={15} />
                         </span>
                         <span className="top-main">
                           <b>{e.note || cat.label}</b>

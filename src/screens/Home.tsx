@@ -10,8 +10,10 @@ import RouteLine from '../components/RouteLine';
 import { Coin, PlusIcon } from '../components/icons';
 import EmptySuitcase from '../components/EmptySuitcase';
 import BackupSheet from '../components/BackupSheet';
+import CategoriesSheet from '../components/CategoriesSheet';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
+import { lastBackupAt } from '../lib/prefs';
 
 const STATUS_LABEL: Record<TripStatus, string> = {
   upcoming: 'Upcoming',
@@ -24,6 +26,7 @@ const STATUS_ORDER: Record<TripStatus, number> = { ongoing: 0, upcoming: 1, comp
 export default function Home() {
   const trips = useLiveQuery(() => db.trips.toArray(), []);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const { toast, show, hide } = useToast();
   const totals = useLiveQuery(async () => {
     const map = new Map<string, number>();
@@ -87,13 +90,19 @@ export default function Home() {
 
       {/* Tucked away on purpose: only needed when moving data between laptop and phone. */}
       <footer className="home-footer">
+        <button type="button" className="quiet-link" onClick={() => setCategoriesOpen(true)}>
+          Categories
+        </button>
+        <span className="quiet-dot" aria-hidden="true">·</span>
         <button type="button" className="quiet-link" onClick={() => setBackupOpen(true)}>
           Backup &amp; move data
         </button>
+        {trips && trips.length > 0 && !backupOpen && <BackupAge />}
       </footer>
 
       <Toast toast={toast} onHide={hide} />
       <AnimatePresence>
+        {categoriesOpen && <CategoriesSheet onClose={() => setCategoriesOpen(false)} />}
         {backupOpen && (
           <BackupSheet
             onClose={() => setBackupOpen(false)}
@@ -128,4 +137,16 @@ function TripCard({ trip, spent }: { trip: Trip; spent: number }) {
       </div>
     </Link>
   );
+}
+
+/** A quiet line under the links: phones can lose web-app data, so it helps to know how old your last backup is. */
+function BackupAge() {
+  // Worked out once per showing; it remounts each time the backup sheet closes.
+  const [text] = useState(() => {
+    const at = lastBackupAt();
+    if (!at) return 'Never backed up';
+    const days = Math.floor((Date.now() - at) / 86_400_000);
+    return days === 0 ? 'Backed up today' : days === 1 ? 'Last backup yesterday' : `Last backup ${days} days ago`;
+  });
+  return <div className="backup-age">{text}</div>;
 }

@@ -28,7 +28,7 @@ Open the Pages link in Safari → Share → **Add to Home Screen**. It then open
 
 ## Moving data between laptop and phone
 
-At the bottom of the trips screen there's a small **Backup & move data** link.
+At the bottom of the trips screen there's a small **Backup & move data** link (next to **Categories**), with a note of when you last backed up.
 Export a backup file on one device, send it to the other (email, WhatsApp, Drive or iCloud), and import it there.
 "Add to this device" brings the file's trips over and keeps trips that only exist on the phone; "Replace everything" makes the device match the file.
 
@@ -37,7 +37,7 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 1. **Done:** trips, wallets and starting money, budget, expenses by category/date/phase, daily logbook.
 2. **Done:** travel buddies, IOUs (I owe / owes me), splits (equal, exact, shares; one or several payers), tick-to-settle, part payments, settle-up with netting, undo.
 3. **Done:** wrap-up tab: saved vs budget (before and after settling), where it went by category, pre/during/post split, day-by-day chart, wallets, top spends, buddies, trip-complete stamp, save or share as an image.
-4. Polish: more animations, backup export/import.
+4. **Done:** your own categories (name, icon, colour; manage from the trips screen), backup and move data between devices, undo after deleting a spend, coin shower when a trip ends under budget, screen fades, last-backup reminder.
 
 ## Code map
 

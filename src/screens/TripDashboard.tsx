@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { db, type Expense, type Phase, type Trip } from '../db';
 import { computeStats, groupByDay, PHASE_LABEL, phaseOf, tripLength, tripStatus, type TripStats } from '../lib/calc';
-import { getCategory } from '../lib/categories';
+import { useCategories } from '../lib/useCategories';
+import type { Category } from '../lib/categories';
 import { daysBetween, formatDay, formatRange, todayISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
 import AnimatedAmount from '../components/AnimatedAmount';
@@ -12,7 +13,9 @@ import ExpenseSheet from '../components/ExpenseSheet';
 import RouteLine from '../components/RouteLine';
 import { CategoryIcon, Coin, PlaneIcon, PlusIcon, WalletIcon } from '../components/icons';
 import TripHeader from '../components/TripHeader';
-import { isSettled } from '../lib/ledger';
+import Toast from '../components/Toast';
+import { useToast } from '../components/useToast';
+import { isSettled, restoreDeleted } from '../lib/ledger';
 
 type Filter = 'all' | Phase;
 const FILTERS: Filter[] = ['all', 'pre', 'during', 'post'];
@@ -22,6 +25,8 @@ export default function TripDashboard() {
   const trip = useLiveQuery(async () => (await db.trips.get(id)) ?? null, [id]);
   const expenses = useLiveQuery(() => db.expenses.where('tripId').equals(id).toArray(), [id]);
   const ious = useLiveQuery(() => db.ious.where('tripId').equals(id).toArray(), [id]);
+  const categories = useCategories();
+  const { toast, show, hide } = useToast();
 
   const [filter, setFilter] = useState<Filter>('all');
   const [sheet, setSheet] = useState<{ expense?: Expense } | null>(null);
@@ -146,7 +151,7 @@ export default function TripDashboard() {
                 <AnimatePresence initial={false}>
                   {d.items.map((e) => (
                     <motion.div key={e.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                      <ExpenseRow trip={trip} expense={e} onOpen={() => setSheet({ expense: e })} />
+                      <ExpenseRow trip={trip} expense={e} cat={categories.get(e.category)} onOpen={() => setSheet({ expense: e })} />
                     </motion.div>
                   ))}
                 </AnimatePresence>
@@ -173,6 +178,8 @@ export default function TripDashboard() {
         <CoinDrop key={d.key} x={d.x} y={d.y} onDone={() => coinLanded(d.key)} />
       ))}
 
+      <Toast toast={toast} onHide={hide} />
+
       <AnimatePresence>
         {sheet && (
           <ExpenseSheet
@@ -181,6 +188,7 @@ export default function TripDashboard() {
             expense={sheet.expense}
             onClose={() => setSheet(null)}
             onSaved={handleSaved}
+            onDeleted={(snap) => show(`Deleted ${snap.expense.note ? `"${snap.expense.note}"` : 'that spend'}`, () => restoreDeleted(snap))}
           />
         )}
       </AnimatePresence>
@@ -284,8 +292,7 @@ function Stat({ k, v }: { k: string; v: string }) {
   );
 }
 
-function ExpenseRow({ trip, expense, onOpen }: { trip: Trip; expense: Expense; onOpen: () => void }) {
-  const cat = getCategory(expense.category);
+function ExpenseRow({ trip, expense, cat, onOpen }: { trip: Trip; expense: Expense; cat: Category; onOpen: () => void }) {
   const wallet = trip.wallets.find((w) => w.id === expense.walletId);
   const split = expense.split;
   const ways = split?.shares.length ?? 0;
@@ -293,7 +300,7 @@ function ExpenseRow({ trip, expense, onOpen }: { trip: Trip; expense: Expense; o
   return (
     <button className="entry" onClick={onOpen}>
       <span className="entry-icon" style={{ '--c': cat.color } as React.CSSProperties}>
-        <CategoryIcon id={cat.id} size={20} />
+        <CategoryIcon icon={cat.icon} size={20} />
       </span>
       <span className="entry-main">
         <span className="entry-title" style={{ display: 'block' }}>

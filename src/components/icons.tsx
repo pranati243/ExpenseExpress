@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react';
-import type { CategoryId } from '../lib/categories';
+import type { IconName } from '../lib/categories';
 import type { WalletKind } from '../db';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
@@ -87,7 +87,66 @@ export const TagIcon = (p: IconProps) => (
   </Svg>
 );
 
-const CATEGORY_ICON: Record<CategoryId, (p: IconProps) => React.JSX.Element> = {
+/* Extra icons offered for your own categories */
+
+const GiftIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="9" width="17" height="11.5" rx="1.5" />
+    <path d="M2.5 9h19M12 9v11.5" />
+    <path d="M12 9C10 5 6.5 4.5 6.5 6.8 6.5 8.5 9.5 9 12 9Zm0 0c2-4 5.5-4.5 5.5-2.2C17.5 8.5 14.5 9 12 9Z" />
+  </Svg>
+);
+
+const HealthIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="6" width="17" height="14" rx="2" />
+    <path d="M9 6V4h6v2M12 10v6M9 13h6" />
+  </Svg>
+);
+
+const CameraIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.5l1.5-2.5h6L16.5 7H19a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-10Z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </Svg>
+);
+
+const FuelIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4.5 20.5V5A1.5 1.5 0 0 1 6 3.5h7A1.5 1.5 0 0 1 14.5 5v15.5M3 20.5h13" />
+    <path d="M7 7h5v4H7zM14.5 9.5h2a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 0 3 0V8l-2.5-2.5" />
+  </Svg>
+);
+
+const CoffeeIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 9h12v5.5A5.5 5.5 0 0 1 10.5 20h-1A5.5 5.5 0 0 1 4 14.5V9Z" />
+    <path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c-.8 1 .8 2 0 3M12 3.5c-.8 1 .8 2 0 3" />
+  </Svg>
+);
+
+const BoatIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 15h18l-2.5 4.5h-13L3 15Z" />
+    <path d="M12 3.5V15M12 4.5l6 8.5h-6M12 7l-4.5 6H12" />
+  </Svg>
+);
+
+const PhoneIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+    <path d="M10.5 18.5h3M9.5 7.5h5v5h-5z" />
+  </Svg>
+);
+
+const ReceiptIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5.5 3h13v18l-2.2-1.5-2.1 1.5-2.2-1.5-2.2 1.5-2.1-1.5L5.5 21V3Z" />
+    <path d="M9 8h6M9 11.5h6M9 15h3.5" />
+  </Svg>
+);
+
+const CATEGORY_ICON: Record<IconName, (p: IconProps) => React.JSX.Element> = {
   transport: PlaneIcon,
   stay: BedIcon,
   food: BowlIcon,
@@ -96,10 +155,18 @@ const CATEGORY_ICON: Record<CategoryId, (p: IconProps) => React.JSX.Element> = {
   docs: PassportIcon,
   gear: BackpackIcon,
   misc: TagIcon,
+  gift: GiftIcon,
+  health: HealthIcon,
+  camera: CameraIcon,
+  fuel: FuelIcon,
+  coffee: CoffeeIcon,
+  boat: BoatIcon,
+  phone: PhoneIcon,
+  receipt: ReceiptIcon,
 };
 
-export function CategoryIcon({ id, ...p }: IconProps & { id: CategoryId }) {
-  const Icon = CATEGORY_ICON[id] ?? TagIcon;
+export function CategoryIcon({ icon, ...p }: IconProps & { icon: IconName }) {
+  const Icon = CATEGORY_ICON[icon] ?? TagIcon;
   return <Icon {...p} />;
 }
 

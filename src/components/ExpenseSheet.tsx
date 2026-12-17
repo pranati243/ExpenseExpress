@@ -3,11 +3,12 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import { db, ME, newId, type Expense, type Phase, type Trip } from '../db';
 import { PHASE_LABEL, phaseForDate } from '../lib/calc';
-import { CATEGORIES, type CategoryId } from '../lib/categories';
+import type { CategoryId } from '../lib/categories';
+import CategoryPicker from './CategoryPicker';
 import { todayISO } from '../lib/dates';
-import { deleteExpense, LedgerError, personName, saveExpense } from '../lib/ledger';
+import { deleteExpense, LedgerError, personName, saveExpense, type DeleteSnapshot } from '../lib/ledger';
 import { parseINR, toInputString } from '../lib/money';
-import { CategoryIcon, CloseIcon, TrashIcon, WalletIcon } from './icons';
+import { CloseIcon, TrashIcon, WalletIcon } from './icons';
 import SplitEditor from './SplitEditor';
 import { buildSplit, draftFromSplit, newDraft, type SplitDraft } from '../lib/splitDraft';
 import { lastWalletKey } from '../lib/prefs';
@@ -17,11 +18,12 @@ interface Props {
   expense?: Expense;
   onClose: () => void;
   onSaved: (isNew: boolean) => void;
+  onDeleted?: (snap: DeleteSnapshot) => void;
 }
 
 const PHASES: Phase[] = ['pre', 'during', 'post'];
 
-export default function ExpenseSheet({ trip, expense, onClose, onSaved }: Props) {
+export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDeleted }: Props) {
   const isNew = !expense;
   const rememberedWallet = localStorage.getItem(lastWalletKey(trip.id));
   const defaultWallet = trip.wallets.find((w) => w.id === rememberedWallet)?.id ?? trip.wallets[0]?.id;
@@ -95,8 +97,9 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved }: Props)
   async function remove() {
     if (!expense) return;
     try {
-      await deleteExpense(trip, expense);
+      const snap = await deleteExpense(trip, expense);
       onClose();
+      onDeleted?.(snap);
     } catch (err) {
       setConfirmDelete(false);
       setError(err instanceof LedgerError ? err.message : 'Could not delete. Try again.');
@@ -172,23 +175,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved }: Props)
 
           <div className="field">
             <span className="field-label">Category</span>
-            <div className="cat-grid">
-              {CATEGORIES.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  className="cat-tile"
-                  style={{ '--c': c.color } as React.CSSProperties}
-                  aria-pressed={category === c.id}
-                  onClick={() => setCategory(c.id)}
-                >
-                  <span className="cat-dot">
-                    <CategoryIcon id={c.id} size={20} />
-                  </span>
-                  {c.label}
-                </button>
-              ))}
-            </div>
+            <CategoryPicker value={category} onChange={setCategory} />
           </div>
 
           {trip.wallets.length > 0 && iPaySomething && !isRepayment && (
@@ -242,8 +229,8 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved }: Props)
                 {isRepayment
                   ? 'Delete this repayment? The IOU goes back to unpaid.'
                   : splitOn
-                    ? "Delete this bill and the IOUs it created? This can't be undone."
-                    : "Delete this expense? This can't be undone."}
+                    ? 'Delete this bill and the IOUs it created? You can undo it straight after.'
+                    : 'Delete this expense? You can undo it straight after.'}
               </p>
               <div className="row">
                 <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>

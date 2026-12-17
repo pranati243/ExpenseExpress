@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { db } from '../db';
 import { applyImport, backupFileName, buildBackup, BackupError, parseBackup, planImport, type Backup, type ImportMode, type ImportPlan } from '../lib/backup';
 import { shareOrDownload } from '../lib/shareImage';
+import { markBackedUp } from '../lib/prefs';
 import { CloseIcon } from './icons';
 
 const isTouchDevice = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -26,6 +27,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
     try {
       if (isTouchDevice()) {
         const r = await shareOrDownload(file, url, 'ExpenseExpress backup');
+        if (r !== 'cancelled') markBackedUp();
         setExportMsg(r === 'cancelled' ? '' : r === 'shared' ? 'Backup shared.' : 'Backup saved to your downloads.');
       } else {
         const a = document.createElement('a');
@@ -34,6 +36,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
         document.body.appendChild(a);
         a.click();
         a.remove();
+        markBackedUp();
         setExportMsg(`Saved ${file.name} to your downloads.`);
       }
     } finally {
@@ -45,6 +48,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
     const backup = await buildBackup();
     try {
       await navigator.clipboard.writeText(JSON.stringify(backup));
+      markBackedUp();
       setExportMsg('Copied. Paste it into a message to yourself, then into "Paste backup text" on the other device.');
     } catch {
       setExportMsg("Couldn't copy here. Use the backup file instead.");
@@ -161,6 +165,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
                 <div className="hint">
                   {loaded.backup.trips.length} trip{loaded.backup.trips.length === 1 ? '' : 's'}, {plan.expenses} expense{plan.expenses === 1 ? '' : 's'}, {plan.ious} IOU
                   {plan.ious === 1 ? '' : 's'}
+                  {plan.categories > 0 ? `, ${plan.categories} of your own categor${plan.categories === 1 ? 'y' : 'ies'}` : ''}
                 </div>
                 {plan.newTrips.length > 0 && <PlanLine label="New here" names={plan.newTrips} />}
                 {plan.updatedTrips.length > 0 && <PlanLine label="Will be replaced with the file's version" names={plan.updatedTrips} />}

@@ -1,14 +1,16 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { db, newId, type Iou, type IouDirection, type Trip } from '../db';
-import { CATEGORIES, type CategoryId } from '../lib/categories';
+import type { CategoryId } from '../lib/categories';
+import { useCategories } from '../lib/useCategories';
+import CategoryPicker from './CategoryPicker';
 import { formatDay, todayISO } from '../lib/dates';
 import { addPayment, deleteIou, LedgerError, paidOf, personName, remainingOf, removePayments, saveIou } from '../lib/ledger';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import AddBuddy from './AddBuddy';
 import { initials } from '../lib/people';
 import { lastWalletKey } from '../lib/prefs';
-import { CategoryIcon, CloseIcon, TrashIcon, WalletIcon } from './icons';
+import { CloseIcon, TrashIcon, WalletIcon } from './icons';
 
 interface Props {
   trip: Trip;
@@ -45,6 +47,7 @@ export default function IouSheet({ trip, iou, direction, onClose, onSaved }: Pro
 }
 
 function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose: () => void; onEdit: () => void }) {
+  const categories = useCategories();
   const name = personName(trip, iou.personId);
   const left = remainingOf(iou);
   const paid = paidOf(iou);
@@ -105,7 +108,7 @@ function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose
         <div className="detail-list">
           {iou.reason && <Detail k="For" v={iou.reason} />}
           <Detail k="Date" v={formatDay(iou.date)} />
-          {iOwe && <Detail k="Files under" v={CATEGORIES.find((c) => c.id === iou.category)?.label ?? 'Misc'} />}
+          {iOwe && <Detail k="Files under" v={categories.get(iou.category).label} />}
           {iou.sourceExpenseId && <Detail k="From" v="A split bill in your logbook" />}
         </div>
 
@@ -295,23 +298,7 @@ function IouDetailsForm({
         {direction === 'iOwe' && (
           <div className="field">
             <span className="field-label">When you pay it back, file it under</span>
-            <div className="cat-grid">
-              {CATEGORIES.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  className="cat-tile"
-                  style={{ '--c': c.color } as React.CSSProperties}
-                  aria-pressed={category === c.id}
-                  onClick={() => setCategory(c.id)}
-                >
-                  <span className="cat-dot">
-                    <CategoryIcon id={c.id} size={20} />
-                  </span>
-                  {c.label}
-                </button>
-              ))}
-            </div>
+            <CategoryPicker value={category} onChange={setCategory} />
           </div>
         )}
 

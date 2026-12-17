@@ -1,4 +1,4 @@
-import { MotionConfig } from 'motion/react';
+import { motion, MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import Home from './screens/Home';
@@ -13,7 +13,8 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <HashRouter>
         <ScrollToTop />
-        <Routes>
+        <ScreenFade>
+          <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/trip/new" element={<TripForm />} />
           <Route path="/trip/:id" element={<TripDashboard />} />
@@ -21,9 +22,23 @@ export default function App() {
           <Route path="/trip/:id/wrapup" element={<Wrapup />} />
           <Route path="/trip/:id/edit" element={<TripForm />} />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </ScreenFade>
       </HashRouter>
     </MotionConfig>
+  );
+}
+
+/**
+ * Each screen fades in. Opacity only: a transform here would break the
+ * fixed-position coin button and bottom sheets inside the screens.
+ */
+function ScreenFade({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <motion.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.22, ease: 'easeOut' }}>
+      {children}
+    </motion.div>
   );
 }
 
