@@ -3007,6 +3007,37 @@ textarea.input {
   color: var(--ink-soft);
 }
 
+.update-bar {
+  position: fixed;
+  top: calc(var(--safe-top) + 8px);
+  left: 12px;
+  right: 12px;
+  max-width: 536px;
+  margin: 0 auto;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 10px 24px -10px rgba(20, 28, 42, 0.6);
+}
+
+.update-bar span {
+  flex: 1;
+}
+
+.update-bar button {
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

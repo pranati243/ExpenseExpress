@@ -6,6 +6,7 @@ import TripForm from './screens/TripForm';
 import TripDashboard from './screens/TripDashboard';
 import Ledger from './screens/Ledger';
 import Wrapup from './screens/Wrapup';
+import UpdateBar from './components/UpdateBar';
 
 // Hash routing keeps every screen working on static hosting and when opened from the Home Screen.
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <HashRouter>
         <ScrollToTop />
+        <UpdateBar />
         <ScreenFade>
           <Routes>
           <Route path="/" element={<Home />} />
