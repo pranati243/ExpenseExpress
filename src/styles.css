@@ -1251,6 +1251,29 @@ textarea.input {
   font-size: 14px;
 }
 
+/* Text links are about 20px tall; this widens what a finger can hit without moving anything. */
+.link-btn,
+.coming-head a {
+  position: relative;
+}
+
+.link-btn::after,
+.coming-head a::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+
+/* Links side by side (Remove, Reset) must not reach into each other. */
+.cat-editor-actions .link-btn::after,
+.panel-actions .link-btn::after {
+  inset: -12px -4px;
+}
+
+.backup-box .link-btn::after {
+  inset: -10px -8px;
+}
+
 .center {
   text-align: center;
 }
@@ -3378,6 +3401,7 @@ textarea.input {
   font-weight: 700;
   color: var(--ink);
   margin-top: 1px;
+  line-height: 1.2;
 }
 
 .cal-dots {
@@ -3385,6 +3409,14 @@ textarea.input {
   bottom: 4px;
   display: flex;
   gap: 3px;
+}
+
+/* With an amount in the cell, the dots move to the corner so they don't cover it. */
+.cal-amt + .cal-dots {
+  bottom: auto;
+  top: 4px;
+  right: 3px;
+  flex-direction: column;
 }
 
 .dot {
@@ -3456,7 +3488,7 @@ textarea.input {
 }
 
 .onboard-title {
-  font-size: 40px;
+  font-size: min(40px, 11vw);
   line-height: 1.02;
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -3613,9 +3645,16 @@ textarea.input {
 .autopay-summary .next-name {
   font-family: var(--font-body);
   font-size: 20px;
-  white-space: nowrap;
+  /* Long names wrap to a second line, then trail off. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.autopay-summary .owe-half {
+  min-width: 0;
 }
 
 .autopay-summary .owe-half b.num {
@@ -3874,7 +3913,8 @@ textarea.input {
 }
 
 .goals-summary .owe-half b.num {
-  font-size: 29px;
+  /* Shrinks so both amounts fit side by side; --chars is their combined length. */
+  font-size: min(29px, calc((min(100vw, 560px) - 100px) / var(--chars, 12) * 1.9));
 }
 
 .goals-summary .owe-half:not(.in) b {
@@ -4372,6 +4412,38 @@ textarea.input {
 .input:focus-visible,
 .amount-big input:focus-visible {
   outline: none;
+}
+
+/* Smallest iPhones (320pt wide). */
+@media (max-width: 350px) {
+  .pass {
+    --stub: 104px;
+  }
+
+  .pass-main {
+    padding: 18px 12px 16px 16px;
+  }
+
+  .pass-stub {
+    padding: 18px 12px;
+  }
+
+  .pass .route {
+    gap: 5px;
+  }
+
+  .pass .route-code {
+    font-size: 24px;
+  }
+
+  .cal-grid {
+    gap: 2px;
+    padding: 8px 6px;
+  }
+
+  .cal-cell {
+    padding-top: 3px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

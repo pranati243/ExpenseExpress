@@ -37,7 +37,7 @@ export default function Goals() {
     <div className="app with-tabbar">
       <PageHead title="Goals" sticker="jars">Set money aside for things you want. It stays in your account, just kept apart so you don't spend it by accident.</PageHead>
 
-      <div className="owe-card goals-summary">
+      <div className="owe-card goals-summary" style={{ '--chars': (formatINR(m.inJars) + formatINR(m.free)).length } as React.CSSProperties}>
         <div className="owe-half in">
           <span className="k">In jars</span>
           <b className="num">{formatINR(m.inJars)}</b>

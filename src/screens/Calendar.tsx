@@ -158,7 +158,7 @@ export default function Calendar() {
             >
               {c.spent > 0 && <span className="cal-heat" style={{ opacity: 0.12 + heat * 0.4 }} />}
               <span className="cal-num">{day}</span>
-              {c.spent > 0 && <span className="cal-amt">{formatINRShort(c.spent).replace('₹', '')}</span>}
+              {c.spent > 0 && <span className="cal-amt">{formatINRShort(Math.round(c.spent / 100) * 100).replace('₹', '')}</span>}
               <span className="cal-dots">
                 {c.moneyIn > 0 && <i className="dot in" />}
                 {c.trips > 0 && <i className="dot trip" />}
