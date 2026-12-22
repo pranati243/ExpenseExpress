@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import { useState } from 'react';
 import type { Trip } from '../db';
 import { personName, settleUpWith, type PersonBalance } from '../lib/ledger';
@@ -6,6 +5,7 @@ import { formatINR } from '../lib/money';
 import { initials } from '../lib/people';
 import { lastWalletKey } from '../lib/prefs';
 import { CloseIcon, WalletIcon } from './icons';
+import Sheet from './Sheet';
 
 interface Props {
   trip: Trip;
@@ -33,70 +33,58 @@ export default function SettleSheet({ trip, balance, onClose, onDone }: Props) {
   }
 
   return (
-    <>
-      <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.div
-        className="sheet"
-        role="dialog"
-        aria-label={`Settle up with ${name}`}
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-      >
-        <div className="sheet-grip" />
-        <div className="sheet-head">
-          <h2>Settle up</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon size={20} />
-          </button>
-        </div>
+    <Sheet label={`Settle up with ${name}`} onClose={onClose}>
+      <div className="sheet-head">
+        <h2>Settle up</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={20} />
+        </button>
+      </div>
 
-        <div className="settle-card">
-          <span className="avatar big">{initials(name)}</span>
-          <div className="settle-lines">
-            {balance.theyOwe > 0 && (
-              <div className="outcome-line in">
-                <span>{name} owes you</span>
-                <b className="num">{formatINR(balance.theyOwe)}</b>
-              </div>
-            )}
-            {balance.youOwe > 0 && (
-              <div className="outcome-line out">
-                <span>You owe {name}</span>
-                <b className="num">{formatINR(balance.youOwe)}</b>
-              </div>
-            )}
-            {cancels > 0 && (
-              <div className="outcome-line muted">
-                <span>Cancels out</span>
-                <b className="num">−{formatINR(cancels)}</b>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="settle-headline">{headline}</div>
-
-        <div className="form">
-          {net !== 0 && trip.wallets.length > 0 && (
-            <div className="field">
-              <span className="field-label">{net > 0 ? 'Money goes into' : 'Paid from'}</span>
-              <div className="chips">
-                {trip.wallets.map((w) => (
-                  <button type="button" key={w.id} className="chip" aria-pressed={walletId === w.id} onClick={() => setWalletId(w.id)}>
-                    <WalletIcon kind={w.kind} size={18} />
-                    {w.name}
-                  </button>
-                ))}
-              </div>
+      <div className="settle-card">
+        <span className="avatar big">{initials(name)}</span>
+        <div className="settle-lines">
+          {balance.theyOwe > 0 && (
+            <div className="outcome-line in">
+              <span>{name} owes you</span>
+              <b className="num">{formatINR(balance.theyOwe)}</b>
             </div>
           )}
-          {balance.youOwe > 0 && <div className="hint">The {formatINR(balance.youOwe)} you owed gets added to your spending.</div>}
-          <button type="button" className="btn gold block" onClick={confirm} disabled={busy}>
-            Mark all settled
-          </button>
+          {balance.youOwe > 0 && (
+            <div className="outcome-line out">
+              <span>You owe {name}</span>
+              <b className="num">{formatINR(balance.youOwe)}</b>
+            </div>
+          )}
+          {cancels > 0 && (
+            <div className="outcome-line muted">
+              <span>Cancels out</span>
+              <b className="num">−{formatINR(cancels)}</b>
+            </div>
+          )}
         </div>
-      </motion.div>
-    </>
+      </div>
+      <div className="settle-headline">{headline}</div>
+
+      <div className="form">
+        {net !== 0 && trip.wallets.length > 0 && (
+          <div className="field">
+            <span className="field-label">{net > 0 ? 'Money goes into' : 'Paid from'}</span>
+            <div className="chips">
+              {trip.wallets.map((w) => (
+                <button type="button" key={w.id} className="chip" aria-pressed={walletId === w.id} onClick={() => setWalletId(w.id)}>
+                  <WalletIcon kind={w.kind} size={18} />
+                  {w.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {balance.youOwe > 0 && <div className="hint">The {formatINR(balance.youOwe)} you owed gets added to your spending.</div>}
+        <button type="button" className="btn gold block" onClick={confirm} disabled={busy}>
+          Mark all settled
+        </button>
+      </div>
+    </Sheet>
   );
 }

@@ -11,11 +11,12 @@ import { formatINR } from '../lib/money';
 import AnimatedAmount from '../components/AnimatedAmount';
 import ExpenseSheet from '../components/ExpenseSheet';
 import RouteLine from '../components/RouteLine';
-import { CategoryIcon, Coin, PlusIcon, TravelIcon, WalletIcon } from '../components/icons';
+import { CategoryIcon, Coin, TravelIcon, WalletIcon } from '../components/icons';
 import TripHeader from '../components/TripHeader';
 import CoinDrop from '../components/CoinDrop';
 import { useMoney } from '../lib/useMoney';
 import Toast from '../components/Toast';
+import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
 import { isSettled, restoreDeleted } from '../lib/ledger';
 
@@ -163,18 +164,7 @@ export default function TripDashboard() {
         </AnimatePresence>
       )}
 
-      <motion.button
-        ref={fabScope}
-        className="fab"
-        aria-label="Add expense"
-        onClick={() => setSheet({})}
-        whileTap={{ scale: 0.9 }}
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.2 }}
-      >
-        <PlusIcon size={30} strokeWidth={2.4} />
-      </motion.button>
+      <Fab ref={fabScope} label="Add expense" onClick={() => setSheet({})} />
 
       {drops.map((d) => (
         <CoinDrop key={d.key} x={d.x} y={d.y} onDone={() => coinLanded(d.key)} />

@@ -9,6 +9,7 @@ import { monthsLabel, perMonthToReach, stillNeeded } from '../lib/jars';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import CategoryPicker from './CategoryPicker';
 import { CategoryIcon, CloseIcon, TrashIcon } from './icons';
+import Sheet from './Sheet';
 
 type Mode = 'view' | 'edit' | 'buy';
 
@@ -26,23 +27,11 @@ interface Props {
 export default function JarSheet({ jar, kind, balance, moves, free, onClose, onDone }: Props) {
   const [mode, setMode] = useState<Mode>(jar ? 'view' : 'edit');
   return (
-    <>
-      <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.div
-        className="sheet"
-        role="dialog"
-        aria-label={jar ? jar.name : 'New goal'}
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-      >
-        <div className="sheet-grip" />
-        {mode === 'edit' && <JarForm jar={jar} kind={kind} onClose={jar ? () => setMode('view') : onClose} onDone={onDone} />}
-        {mode === 'view' && jar && <JarView jar={jar} balance={balance} moves={moves} free={free} onClose={onClose} onEdit={() => setMode('edit')} onBuy={() => setMode('buy')} onDone={onDone} />}
-        {mode === 'buy' && jar && <BuyForm jar={jar} balance={balance} free={free} onBack={() => setMode('view')} onDone={onDone} />}
-      </motion.div>
-    </>
+    <Sheet label={jar ? jar.name : 'New goal'} onClose={onClose}>
+      {mode === 'edit' && <JarForm jar={jar} kind={kind} onClose={jar ? () => setMode('view') : onClose} onDone={onDone} />}
+      {mode === 'view' && jar && <JarView jar={jar} balance={balance} moves={moves} free={free} onClose={onClose} onEdit={() => setMode('edit')} onBuy={() => setMode('buy')} onDone={onDone} />}
+      {mode === 'buy' && jar && <BuyForm jar={jar} balance={balance} free={free} onBack={() => setMode('view')} onDone={onDone} />}
+    </Sheet>
   );
 }
 

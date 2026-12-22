@@ -5,6 +5,7 @@ import { restoreBuiltin, restoreDefaultSubtypes } from '../lib/categoryStore';
 import { useCategories } from '../lib/useCategories';
 import CategoryEditor from './CategoryEditor';
 import { CategoryIcon, CloseIcon, PencilIcon, PlusIcon } from './icons';
+import Sheet from './Sheet';
 import SubtypeEditor from './SubtypeEditor';
 
 export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
@@ -13,72 +14,60 @@ export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
   const [addingCategory, setAddingCategory] = useState(false);
 
   return (
-    <>
-      <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.div
-        className="sheet"
-        role="dialog"
-        aria-label="Categories and types"
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-      >
-        <div className="sheet-grip" />
-        <div className="sheet-head">
-          <h2>Categories</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon size={20} />
-          </button>
-        </div>
-        <p className="hint" style={{ marginTop: -4 }}>
-          Tap a category to rename, recolour or remove it, or to manage its types (like Fuel or Train inside Transport).
-        </p>
+    <Sheet label="Categories and types" onClose={onClose}>
+      <div className="sheet-head">
+        <h2>Categories</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={20} />
+        </button>
+      </div>
+      <p className="hint" style={{ marginTop: -4 }}>
+        Tap a category to rename, recolour or remove it, or to manage its types (like Fuel or Train inside Transport).
+      </p>
 
-        <div className="cat-list">
-          {all.map((c) => (
-            <CategoryRow key={c.id} category={c} types={subtypesOf(c.id)} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} allLabels={all.map((x) => x.label)} moveTargets={all} />
-          ))}
-        </div>
+      <div className="cat-list">
+        {all.map((c) => (
+          <CategoryRow key={c.id} category={c} types={subtypesOf(c.id)} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} allLabels={all.map((x) => x.label)} moveTargets={all} />
+        ))}
+      </div>
 
-        <AnimatePresence>
-          {addingCategory && (
-            <CategoryEditor
-              taken={all.map((c) => c.label)}
-              onCancel={() => setAddingCategory(false)}
-              onDone={(id) => {
-                setAddingCategory(false);
-                if (id) setOpen(id);
-              }}
-            />
-          )}
-        </AnimatePresence>
-        {!addingCategory && (
-          <button type="button" className="add-wallet" onClick={() => setAddingCategory(true)}>
-            <PlusIcon size={18} /> New category
-          </button>
+      <AnimatePresence>
+        {addingCategory && (
+          <CategoryEditor
+            taken={all.map((c) => c.label)}
+            onCancel={() => setAddingCategory(false)}
+            onDone={(id) => {
+              setAddingCategory(false);
+              if (id) setOpen(id);
+            }}
+          />
         )}
+      </AnimatePresence>
+      {!addingCategory && (
+        <button type="button" className="add-wallet" onClick={() => setAddingCategory(true)}>
+          <PlusIcon size={18} /> New category
+        </button>
+      )}
 
-        {removed.length > 0 && (
-          <div className="field" style={{ marginTop: 18 }}>
-            <span className="field-label">Removed</span>
-            <div className="cat-list">
-              {removed.map((c) => (
-                <div key={c.id} className="cat-list-row removed">
-                  <span className="cat-dot" style={{ '--c': c.color } as React.CSSProperties}>
-                    <CategoryIcon icon={c.icon} size={18} />
-                  </span>
-                  <b>{c.label}</b>
-                  <button type="button" className="link-btn" onClick={() => restoreBuiltin(c.id)}>
-                    Bring back
-                  </button>
-                </div>
-              ))}
-            </div>
+      {removed.length > 0 && (
+        <div className="field" style={{ marginTop: 18 }}>
+          <span className="field-label">Removed</span>
+          <div className="cat-list">
+            {removed.map((c) => (
+              <div key={c.id} className="cat-list-row removed">
+                <span className="cat-dot" style={{ '--c': c.color } as React.CSSProperties}>
+                  <CategoryIcon icon={c.icon} size={18} />
+                </span>
+                <b>{c.label}</b>
+                <button type="button" className="link-btn" onClick={() => restoreBuiltin(c.id)}>
+                  Bring back
+                </button>
+              </div>
+            ))}
           </div>
-        )}
-      </motion.div>
-    </>
+        </div>
+      )}
+    </Sheet>
   );
 }
 

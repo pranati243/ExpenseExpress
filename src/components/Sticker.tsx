@@ -1,4 +1,5 @@
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { useShell } from './shellContext';
 import type { ReactNode } from 'react';
 
 export type StickerName = 'coins' | 'jars' | 'chai' | 'suitcase';
@@ -103,7 +104,8 @@ const ART: Record<StickerName, { w: number; h: number; outline: ReactNode; art: 
 /** A die-cut object that lands with a small tilt and drifts slower than the page as you scroll. Decorative only. */
 export default function Sticker({ name, height = 84, tilt = 6 }: { name: StickerName; height?: number; tilt?: number }) {
   const still = useReducedMotion();
-  const { scrollY } = useScroll();
+  const { scroller } = useShell();
+  const { scrollY } = useScroll({ container: scroller });
   const y = useTransform(scrollY, [0, 300], [0, still ? 0 : 70]);
   const turn = useTransform(scrollY, [0, 300], [0, still ? 0 : 10]);
   const { w, h, outline, art } = ART[name];

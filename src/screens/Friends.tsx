@@ -8,7 +8,6 @@ import { useProfile } from '../lib/useProfile';
 import AddBuddy from '../components/AddBuddy';
 import LedgerView from '../components/LedgerView';
 import PageHead from '../components/PageHead';
-import TabBar from '../components/TabBar';
 import { CloseIcon, PlusIcon } from '../components/icons';
 
 /** IOUs with friends outside trips: lunch money, a movie ticket you covered, a bill you split. */
@@ -75,5 +74,5 @@ export default function Friends() {
     </>
   );
 
-  return <LedgerView trip={group} ious={ious} header={header} buddiesLabel="Balances" fabClass="above-tabbar" footer={<TabBar />} />;
+  return <LedgerView trip={group} ious={ious} header={header} buddiesLabel="Balances" withTabs />;
 }

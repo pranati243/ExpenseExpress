@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
+import { Dock } from './Shell';
 import type { ToastData } from './useToast';
 
 export default function Toast({ toast, onHide }: { toast: ToastData | null; onHide: () => void }) {
@@ -12,6 +13,7 @@ export default function Toast({ toast, onHide }: { toast: ToastData | null; onHi
   }, [toast, onHide]);
 
   return (
+    <Dock>
     <AnimatePresence>
       {toast && (
         <motion.div
@@ -38,5 +40,6 @@ export default function Toast({ toast, onHide }: { toast: ToastData | null; onHi
         </motion.div>
       )}
     </AnimatePresence>
+    </Dock>
   );
 }

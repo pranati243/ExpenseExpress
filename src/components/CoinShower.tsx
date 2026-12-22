@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Coin } from './icons';
+import { Overlay } from './Shell';
 
 interface Drop {
   x: number;
@@ -36,6 +37,7 @@ export default function CoinShower({ count = 18, delay = 0.7 }: { count?: number
   if (reduce || done) return null;
 
   return (
+    <Overlay>
     <div className="coin-shower" aria-hidden="true">
       {drops.map((d, i) => (
         <motion.div
@@ -50,5 +52,6 @@ export default function CoinShower({ count = 18, delay = 0.7 }: { count?: number
         </motion.div>
       ))}
     </div>
+    </Overlay>
   );
 }

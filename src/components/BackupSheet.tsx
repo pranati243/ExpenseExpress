@@ -5,6 +5,7 @@ import { applyImport, backupFileName, buildBackup, BackupError, parseBackup, pla
 import { shareOrDownload } from '../lib/shareImage';
 import { markBackedUp } from '../lib/prefs';
 import { CloseIcon } from './icons';
+import Sheet from './Sheet';
 
 const isTouchDevice = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
@@ -95,122 +96,110 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
   const plan = loaded?.plan;
 
   return (
-    <>
-      <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.div
-        className="sheet"
-        role="dialog"
-        aria-label="Backup and move data"
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-      >
-        <div className="sheet-grip" />
-        <div className="sheet-head">
-          <h2>Move your data</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon size={20} />
+    <Sheet label="Backup and move data" onClose={onClose}>
+      <div className="sheet-head">
+        <h2>Move your data</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={20} />
+        </button>
+      </div>
+
+      <div className="form">
+        <section className="backup-box">
+          <span className="field-label">Take data off this device</span>
+          <p className="hint" style={{ margin: 0 }}>
+            Saves every trip, expense and IOU into one file. Send it to your phone (email or WhatsApp it to yourself, or put it in Google Drive or iCloud), then import it there.
+          </p>
+          <button type="button" className="btn gold block" onClick={exportFile}>
+            Export backup file
           </button>
-        </div>
+          <button type="button" className="link-btn" onClick={copyText}>
+            Copy as text instead
+          </button>
+          {exportMsg && <div className="hint">{exportMsg}</div>}
+        </section>
 
-        <div className="form">
-          <section className="backup-box">
-            <span className="field-label">Take data off this device</span>
-            <p className="hint" style={{ margin: 0 }}>
-              Saves every trip, expense and IOU into one file. Send it to your phone (email or WhatsApp it to yourself, or put it in Google Drive or iCloud), then import it there.
-            </p>
-            <button type="button" className="btn gold block" onClick={exportFile}>
-              Export backup file
-            </button>
-            <button type="button" className="link-btn" onClick={copyText}>
-              Copy as text instead
-            </button>
-            {exportMsg && <div className="hint">{exportMsg}</div>}
-          </section>
-
-          <section className="backup-box">
-            <span className="field-label">Bring data onto this device</span>
-            <input ref={fileInput} type="file" hidden onChange={onFile} />
-            <button type="button" className="btn block" onClick={() => fileInput.current?.click()}>
-              Choose backup file
-            </button>
-            {pasteOpen ? (
-              <>
-                <textarea
-                  className="input"
-                  rows={4}
-                  value={pasted}
-                  onChange={(e) => setPasted(e.target.value)}
-                  placeholder="Paste the backup text here"
-                  aria-label="Backup text"
-                />
-                <button type="button" className="btn ghost block" disabled={!pasted.trim()} onClick={() => load(pasted)}>
-                  Read pasted text
-                </button>
-              </>
-            ) : (
-              <button type="button" className="link-btn" onClick={() => setPasteOpen(true)}>
-                Paste backup text instead
+        <section className="backup-box">
+          <span className="field-label">Bring data onto this device</span>
+          <input ref={fileInput} type="file" hidden onChange={onFile} />
+          <button type="button" className="btn block" onClick={() => fileInput.current?.click()}>
+            Choose backup file
+          </button>
+          {pasteOpen ? (
+            <>
+              <textarea
+                className="input"
+                rows={4}
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+                placeholder="Paste the backup text here"
+                aria-label="Backup text"
+              />
+              <button type="button" className="btn ghost block" disabled={!pasted.trim()} onClick={() => load(pasted)}>
+                Read pasted text
               </button>
-            )}
+            </>
+          ) : (
+            <button type="button" className="link-btn" onClick={() => setPasteOpen(true)}>
+              Paste backup text instead
+            </button>
+          )}
 
-            {error && <div className="error">{error}</div>}
+          {error && <div className="error">{error}</div>}
 
-            {loaded && plan && (
-              <motion.div className="import-plan" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                <div className="import-head">
-                  Backup from {new Date(loaded.backup.exportedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+          {loaded && plan && (
+            <motion.div className="import-plan" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+              <div className="import-head">
+                Backup from {new Date(loaded.backup.exportedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+              </div>
+              <div className="hint">
+                {loaded.backup.trips.length} trip{loaded.backup.trips.length === 1 ? '' : 's'}, {plan.expenses} expense{plan.expenses === 1 ? '' : 's'}, {plan.ious} IOU
+                {plan.ious === 1 ? '' : 's'}
+                {plan.categories > 0 ? `, ${plan.categories} of your own categor${plan.categories === 1 ? 'y' : 'ies'}` : ''}
+                {loaded.backup.incomes?.length ? `, ${loaded.backup.incomes.length} money in` : ''}
+                {loaded.backup.jars?.length ? `, ${loaded.backup.jars.length} goal${loaded.backup.jars.length === 1 ? '' : 's'}` : ''}
+                {loaded.backup.expenses.some((e) => !e.tripId) ? `, ${loaded.backup.expenses.filter((e) => !e.tripId).length} everyday spends` : ''}
+              </div>
+              {plan.newTrips.length > 0 && <PlanLine label="New here" names={plan.newTrips} />}
+              {plan.updatedTrips.length > 0 && <PlanLine label="Will be replaced with the file's version" names={plan.updatedTrips} />}
+
+              <div className="radio-list" role="radiogroup" aria-label="How to import">
+                <label className={`radio ${mode === 'merge' ? 'on' : ''}`}>
+                  <input type="radio" name="mode" checked={mode === 'merge'} onChange={() => setMode('merge')} />
+                  <span>
+                    <b>Add to this device</b>
+                    <small>
+                      {plan.removedTrips.length > 0
+                        ? `Keeps ${plan.removedTrips.length} trip${plan.removedTrips.length === 1 ? '' : 's'} that only exist here.`
+                        : 'Brings the trips in the file over.'}
+                    </small>
+                  </span>
+                </label>
+                <label className={`radio ${mode === 'replace' ? 'on' : ''}`}>
+                  <input type="radio" name="mode" checked={mode === 'replace'} onChange={() => setMode('replace')} />
+                  <span>
+                    <b>Replace everything here</b>
+                    <small>This device ends up with exactly what's in the file, including your name and balance. Best for moving everything from laptop to phone.</small>
+                  </span>
+                </label>
+              </div>
+
+              {confirmReplace && (
+                <div className="confirm">
+                  <p>
+                    This deletes {plan.removedTrips.join(', ')} from this device, and it can't be undone. Export a backup of this device first if you might need them.
+                  </p>
                 </div>
-                <div className="hint">
-                  {loaded.backup.trips.length} trip{loaded.backup.trips.length === 1 ? '' : 's'}, {plan.expenses} expense{plan.expenses === 1 ? '' : 's'}, {plan.ious} IOU
-                  {plan.ious === 1 ? '' : 's'}
-                  {plan.categories > 0 ? `, ${plan.categories} of your own categor${plan.categories === 1 ? 'y' : 'ies'}` : ''}
-                  {loaded.backup.incomes?.length ? `, ${loaded.backup.incomes.length} money in` : ''}
-                  {loaded.backup.jars?.length ? `, ${loaded.backup.jars.length} goal${loaded.backup.jars.length === 1 ? '' : 's'}` : ''}
-                  {loaded.backup.expenses.some((e) => !e.tripId) ? `, ${loaded.backup.expenses.filter((e) => !e.tripId).length} everyday spends` : ''}
-                </div>
-                {plan.newTrips.length > 0 && <PlanLine label="New here" names={plan.newTrips} />}
-                {plan.updatedTrips.length > 0 && <PlanLine label="Will be replaced with the file's version" names={plan.updatedTrips} />}
+              )}
 
-                <div className="radio-list" role="radiogroup" aria-label="How to import">
-                  <label className={`radio ${mode === 'merge' ? 'on' : ''}`}>
-                    <input type="radio" name="mode" checked={mode === 'merge'} onChange={() => setMode('merge')} />
-                    <span>
-                      <b>Add to this device</b>
-                      <small>
-                        {plan.removedTrips.length > 0
-                          ? `Keeps ${plan.removedTrips.length} trip${plan.removedTrips.length === 1 ? '' : 's'} that only exist here.`
-                          : 'Brings the trips in the file over.'}
-                      </small>
-                    </span>
-                  </label>
-                  <label className={`radio ${mode === 'replace' ? 'on' : ''}`}>
-                    <input type="radio" name="mode" checked={mode === 'replace'} onChange={() => setMode('replace')} />
-                    <span>
-                      <b>Replace everything here</b>
-                      <small>This device ends up with exactly what's in the file, including your name and balance. Best for moving everything from laptop to phone.</small>
-                    </span>
-                  </label>
-                </div>
-
-                {confirmReplace && (
-                  <div className="confirm">
-                    <p>
-                      This deletes {plan.removedTrips.join(', ')} from this device, and it can't be undone. Export a backup of this device first if you might need them.
-                    </p>
-                  </div>
-                )}
-
-                <button type="button" className="btn gold block" onClick={runImport} disabled={busy}>
-                  {confirmReplace ? 'Yes, replace and import' : 'Import'}
-                </button>
-              </motion.div>
-            )}
-          </section>
-        </div>
-      </motion.div>
-    </>
+              <button type="button" className="btn gold block" onClick={runImport} disabled={busy}>
+                {confirmReplace ? 'Yes, replace and import' : 'Import'}
+              </button>
+            </motion.div>
+          )}
+        </section>
+      </div>
+    </Sheet>
   );
 }
 

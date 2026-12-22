@@ -12,6 +12,7 @@ import { INCOME_SOURCES } from '../lib/income';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import CategoryPicker from './CategoryPicker';
 import { CardIcon, CashIcon, CategoryIcon, CloseIcon, PhonePayIcon, TrashIcon } from './icons';
+import Sheet from './Sheet';
 import SubtypePicker from './SubtypePicker';
 import { useCategories } from '../lib/useCategories';
 
@@ -142,150 +143,136 @@ export default function EntrySheet({
   }
 
   return (
-    <>
-      <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.form
-        className="sheet"
-        role="dialog"
-        aria-label={kind === 'out' ? 'Spend' : 'Money in'}
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-        onSubmit={save}
-        noValidate
-      >
-        <div className="sheet-grip" />
-        <div className="sheet-head">
-          <h2>{isNew ? (kind === 'out' ? 'Log a spend' : 'Money in') : kind === 'out' ? 'Edit spend' : 'Edit money in'}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon size={20} />
-          </button>
-        </div>
+    <Sheet label={kind === 'out' ? 'Spend' : 'Money in'} onClose={onClose} onSubmit={save}>
+      <div className="sheet-head">
+        <h2>{isNew ? (kind === 'out' ? 'Log a spend' : 'Money in') : kind === 'out' ? 'Edit spend' : 'Edit money in'}</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={20} />
+        </button>
+      </div>
 
-        <div className="form">
-          {isNew && (
-            <div className="tabs" role="tablist">
-              {(['out', 'in'] as const).map((k) => (
-                <button key={k} type="button" role="tab" className="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
-                  {kind === k && <motion.span layoutId="entry-kind-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                  {k === 'out' ? 'Spend' : 'Money in'}
-                </button>
-              ))}
-            </div>
-          )}
+      <div className="form">
+        {isNew && (
+          <div className="tabs" role="tablist">
+            {(['out', 'in'] as const).map((k) => (
+              <button key={k} type="button" role="tab" className="tab" aria-selected={kind === k} onClick={() => setKind(k)}>
+                {kind === k && <motion.span layoutId="entry-kind-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                {k === 'out' ? 'Spend' : 'Money in'}
+              </button>
+            ))}
+          </div>
+        )}
 
-          {(ex?.recurringId || inc?.recurringId) && <div className="banner">Added automatically. Editing it here changes just this one.</div>}
-          {isRepayment && repaymentOf && (
-            <div className="banner">You paid {personName(group, repaymentOf.personId)} back for "{repaymentOf.reason || 'an IOU'}". To change the amount, untick it in Friends.</div>
-          )}
-          {settledOnThis && !isRepayment && <div className="banner">A friend has already settled part of this bill, so its amounts are locked. Undo that in Friends to change them.</div>}
+        {(ex?.recurringId || inc?.recurringId) && <div className="banner">Added automatically. Editing it here changes just this one.</div>}
+        {isRepayment && repaymentOf && (
+          <div className="banner">You paid {personName(group, repaymentOf.personId)} back for "{repaymentOf.reason || 'an IOU'}". To change the amount, untick it in Friends.</div>
+        )}
+        {settledOnThis && !isRepayment && <div className="banner">A friend has already settled part of this bill, so its amounts are locked. Undo that in Friends to change them.</div>}
 
-          {kind === 'out' && splitOn && <span className="field-label">Total bill</span>}
-          <label className={`amount-big ${kind === 'in' ? 'in' : ''}`}>
-            <span>{kind === 'in' ? '+₹' : '₹'}</span>
-            <input
-              inputMode="decimal"
-              placeholder="0"
-              disabled={kind === 'out' && amountsLocked}
-              value={amount}
-              onChange={(e) => {
-                setAmount(e.target.value);
-                setError('');
-              }}
-              aria-label="Amount in rupees"
-              autoFocus={isNew}
-            />
+        {kind === 'out' && splitOn && <span className="field-label">Total bill</span>}
+        <label className={`amount-big ${kind === 'in' ? 'in' : ''}`}>
+          <span>{kind === 'in' ? '+₹' : '₹'}</span>
+          <input
+            inputMode="decimal"
+            placeholder="0"
+            disabled={kind === 'out' && amountsLocked}
+            value={amount}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              setError('');
+            }}
+            aria-label="Amount in rupees"
+            autoFocus={isNew}
+          />
+        </label>
+
+        {kind === 'out' && !isRepayment && (
+          <label className="toggle-row">
+            <span>
+              <b>Split with friends</b>
+              <small>You paid for others, or a friend paid for you</small>
+            </span>
+            <input type="checkbox" className="switch" aria-label="Split with friends" checked={splitOn} disabled={amountsLocked} onChange={(e) => setSplitOn(e.target.checked)} />
           </label>
+        )}
+        {kind === 'out' && splitOn && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>
+            <SplitEditor trip={group} total={total} draft={draft} onChange={setDraft} onAddBuddy={addFriend} disabled={amountsLocked} />
+          </motion.div>
+        )}
 
-          {kind === 'out' && !isRepayment && (
-            <label className="toggle-row">
-              <span>
-                <b>Split with friends</b>
-                <small>You paid for others, or a friend paid for you</small>
-              </span>
-              <input type="checkbox" className="switch" aria-label="Split with friends" checked={splitOn} disabled={amountsLocked} onChange={(e) => setSplitOn(e.target.checked)} />
-            </label>
-          )}
-          {kind === 'out' && splitOn && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>
-              <SplitEditor trip={group} total={total} draft={draft} onChange={setDraft} onAddBuddy={addFriend} disabled={amountsLocked} />
-            </motion.div>
-          )}
-
-          {kind === 'out' ? (
-            <>
-              <div className="field">
-                <span className="field-label">Category</span>
-                <CategoryPicker value={category} onChange={pickCategory} />
-              </div>
-              <SubtypePicker categoryId={category} color={categories.get(category).color} value={subtypeId} onChange={setSubtypeId} />
-              {iPay && !isRepayment && (
-              <div className="field">
-                <span className="field-label">{splitOn ? 'You paid with (optional)' : 'Paid with (optional)'}</span>
-                <div className="chips">
-                  {METHODS.map((m) => (
-                    <button type="button" key={m.id} className="chip" aria-pressed={method === m.id} onClick={() => setMethod(method === m.id ? undefined : m.id)}>
-                      {m.icon}
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              )}
-            </>
-          ) : (
+        {kind === 'out' ? (
+          <>
             <div className="field">
-              <span className="field-label">Where it came from</span>
+              <span className="field-label">Category</span>
+              <CategoryPicker value={category} onChange={pickCategory} />
+            </div>
+            <SubtypePicker categoryId={category} color={categories.get(category).color} value={subtypeId} onChange={setSubtypeId} />
+            {iPay && !isRepayment && (
+            <div className="field">
+              <span className="field-label">{splitOn ? 'You paid with (optional)' : 'Paid with (optional)'}</span>
               <div className="chips">
-                {INCOME_SOURCES.map((s) => (
-                  <button type="button" key={s.id} className="chip" aria-pressed={source === s.id} onClick={() => setSource(s.id)}>
-                    <CategoryIcon icon={s.icon} size={18} />
-                    {s.label}
+                {METHODS.map((m) => (
+                  <button type="button" key={m.id} className="chip" aria-pressed={method === m.id} onClick={() => setMethod(method === m.id ? undefined : m.id)}>
+                    {m.icon}
+                    {m.label}
                   </button>
                 ))}
               </div>
             </div>
-          )}
-
-          <label className="field">
-            <span>Date</span>
-            <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-
-          <label className="field">
-            <span>Note</span>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'out' ? 'Chai and samosa' : 'Birthday money from Nani'} autoComplete="off" />
-          </label>
-
-          {error && <div className="error">{error}</div>}
-
-          {confirmDelete ? (
-            <div className="confirm">
-              <p>Delete this? You can undo it straight after.</p>
-              <div className="row">
-                <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
-                  Keep
+            )}
+          </>
+        ) : (
+          <div className="field">
+            <span className="field-label">Where it came from</span>
+            <div className="chips">
+              {INCOME_SOURCES.map((s) => (
+                <button type="button" key={s.id} className="chip" aria-pressed={source === s.id} onClick={() => setSource(s.id)}>
+                  <CategoryIcon icon={s.icon} size={18} />
+                  {s.label}
                 </button>
-                <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
-                  Delete
-                </button>
-              </div>
+              ))}
             </div>
-          ) : (
-            <div className="sheet-actions">
-              {!isNew && (
-                <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)} aria-label="Delete">
-                  <TrashIcon size={20} />
-                </button>
-              )}
-              <button type="submit" className="btn gold">
-                {isNew ? (kind === 'out' ? 'Drop it in' : 'Add money') : 'Save'}
+          </div>
+        )}
+
+        <label className="field">
+          <span>Date</span>
+          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+
+        <label className="field">
+          <span>Note</span>
+          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'out' ? 'Chai and samosa' : 'Birthday money from Nani'} autoComplete="off" />
+        </label>
+
+        {error && <div className="error">{error}</div>}
+
+        {confirmDelete ? (
+          <div className="confirm">
+            <p>Delete this? You can undo it straight after.</p>
+            <div className="row">
+              <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
+                Keep
+              </button>
+              <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
+                Delete
               </button>
             </div>
-          )}
-        </div>
-      </motion.form>
-    </>
+          </div>
+        ) : (
+          <div className="sheet-actions">
+            {!isNew && (
+              <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)} aria-label="Delete">
+                <TrashIcon size={20} />
+              </button>
+            )}
+            <button type="submit" className="btn gold">
+              {isNew ? (kind === 'out' ? 'Drop it in' : 'Add money') : 'Save'}
+            </button>
+          </div>
+        )}
+      </div>
+    </Sheet>
   );
 }

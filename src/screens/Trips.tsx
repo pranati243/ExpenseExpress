@@ -9,7 +9,6 @@ import RouteLine from '../components/RouteLine';
 import { PlusIcon } from '../components/icons';
 import EmptySuitcase from '../components/EmptySuitcase';
 import PageHead from '../components/PageHead';
-import TabBar from '../components/TabBar';
 
 const STATUS_LABEL: Record<TripStatus, string> = {
   upcoming: 'Upcoming',
@@ -69,8 +68,6 @@ export default function Trips() {
           </Link>
         </>
       )}
-
-      <TabBar />
     </div>
   );
 }

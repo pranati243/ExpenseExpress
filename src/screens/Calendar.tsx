@@ -12,11 +12,11 @@ import { useCategories } from '../lib/useCategories';
 import { useProfile } from '../lib/useProfile';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
-import TabBar from '../components/TabBar';
 import CoinDrop from '../components/CoinDrop';
 import Toast from '../components/Toast';
+import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
-import { BackIcon, PlusIcon, TravelIcon } from '../components/icons';
+import { BackIcon, TravelIcon } from '../components/icons';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -239,11 +239,8 @@ export default function Calendar() {
         </motion.div>
       )}
 
-      <motion.button className="fab above-tabbar" aria-label={`Add to ${formatDay(selected)}`} onClick={() => setSheet({ kind: 'out' })} whileTap={{ scale: 0.9 }}>
-        <PlusIcon size={30} strokeWidth={2.4} />
-      </motion.button>
+      <Fab label={`Add to ${formatDay(selected)}`} onClick={() => setSheet({ kind: 'out' })} />
 
-      <TabBar />
       {drops.map((d) => (
         <CoinDrop key={d.key} x={d.x} y={d.y} onDone={() => setDrops((all) => all.filter((x) => x.key !== d.key))} />
       ))}

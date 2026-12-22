@@ -12,6 +12,7 @@ import AddBuddy from './AddBuddy';
 import { initials } from '../lib/people';
 import { lastWalletKey } from '../lib/prefs';
 import { CloseIcon, TrashIcon, WalletIcon } from './icons';
+import Sheet from './Sheet';
 
 interface Props {
   trip: Trip;
@@ -22,28 +23,17 @@ interface Props {
   onSaved?: (message: string) => void;
 }
 
-const SHEET_MOTION = {
-  initial: { y: '100%' },
-  animate: { y: 0 },
-  exit: { y: '100%' },
-  transition: { type: 'spring' as const, stiffness: 380, damping: 36 },
-};
-
 export default function IouSheet({ trip, iou, direction, onClose, onSaved }: Props) {
   const [editing, setEditing] = useState(!iou);
 
   return (
-    <>
-      <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.div className="sheet" role="dialog" aria-label={iou ? 'IOU' : 'New IOU'} {...SHEET_MOTION}>
-        <div className="sheet-grip" />
-        {editing ? (
-          <IouDetailsForm trip={trip} iou={iou} direction={direction} onClose={iou ? () => setEditing(false) : onClose} onSaved={onSaved} />
-        ) : (
-          iou && <IouView trip={trip} iou={iou} onClose={onClose} onEdit={() => setEditing(true)} />
-        )}
-      </motion.div>
-    </>
+    <Sheet label={iou ? 'IOU' : 'New IOU'} onClose={onClose}>
+      {editing ? (
+        <IouDetailsForm trip={trip} iou={iou} direction={direction} onClose={iou ? () => setEditing(false) : onClose} onSaved={onSaved} />
+      ) : (
+        iou && <IouView trip={trip} iou={iou} onClose={onClose} onEdit={() => setEditing(true)} />
+      )}
+    </Sheet>
   );
 }
 

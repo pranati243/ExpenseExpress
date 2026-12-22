@@ -19,11 +19,11 @@ import AnimatedAmount from '../components/AnimatedAmount';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
 import Sticker from '../components/Sticker';
-import TabBar from '../components/TabBar';
 import CoinDrop from '../components/CoinDrop';
 import Toast from '../components/Toast';
+import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
-import { Coin, PlusIcon, TravelIcon } from '../components/icons';
+import { Coin, TravelIcon } from '../components/icons';
 import { lastBackupAt } from '../lib/prefs';
 
 function greeting(now: Date): string {
@@ -135,7 +135,7 @@ export default function Home() {
           <span>In your account</span>
         </div>
         <Sticker name="coins" height={108} />
-        <AnimatedAmount value={data.balance} className={`balance-big ${data.balance < 0 ? 'neg' : ''}`} />
+        <AnimatedAmount remember="balance" value={data.balance} className={`balance-big ${data.balance < 0 ? 'neg' : ''}`} />
         {inJars > 0 && (
           <Link to="/goals" className="free-line">
             Free to spend <b className="num">{formatINR(data.balance - inJars)}</b> · {formatINR(inJars)} in jars
@@ -271,19 +271,8 @@ export default function Home() {
         </>
       )}
 
-      <motion.button
-        className="fab above-tabbar"
-        aria-label="Add a spend or money in"
-        onClick={() => setSheet({ kind: 'out' })}
-        whileTap={{ scale: 0.9 }}
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.2 }}
-      >
-        <PlusIcon size={30} strokeWidth={2.4} />
-      </motion.button>
+      <Fab label="Add a spend or money in" onClick={() => setSheet({ kind: 'out' })} />
 
-      <TabBar />
       {drops.map((d) => (
         <CoinDrop key={d.key} x={d.x} y={d.y} onDone={() => setDrops((all) => all.filter((x) => x.key !== d.key))} />
       ))}

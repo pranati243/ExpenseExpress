@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { Coin } from './icons';
+import { Overlay } from './Shell';
 
 /** A rupee coin that falls from the top of the screen and lands in the add button. */
 export default function CoinDrop({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
@@ -8,6 +9,7 @@ export default function CoinDrop({ x, y, onDone }: { x: number; y: number; onDon
   const startX = window.innerWidth / 2 - 22;
 
   return (
+    <Overlay>
     <motion.div
       className="coin-drop"
       initial={{ x: startX, y: -60, rotateY: 0, scale: 1.3 }}
@@ -17,5 +19,6 @@ export default function CoinDrop({ x, y, onDone }: { x: number; y: number; onDon
     >
       <Coin size={44} />
     </motion.div>
+    </Overlay>
   );
 }

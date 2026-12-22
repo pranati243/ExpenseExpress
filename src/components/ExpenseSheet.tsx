@@ -12,6 +12,7 @@ import { todayISO } from '../lib/dates';
 import { deleteExpense, LedgerError, personName, saveExpense, type DeleteSnapshot } from '../lib/ledger';
 import { parseINR, toInputString } from '../lib/money';
 import { CloseIcon, TrashIcon, WalletIcon } from './icons';
+import Sheet from './Sheet';
 import SplitEditor from './SplitEditor';
 import { buildSplit, draftFromSplit, newDraft, type SplitDraft } from '../lib/splitDraft';
 import { lastWalletKey } from '../lib/prefs';
@@ -117,156 +118,142 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
   }
 
   return (
-    <>
-      <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.form
-        className="sheet"
-        role="dialog"
-        aria-label={isNew ? 'Add expense' : 'Edit expense'}
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
-        transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-        onSubmit={save}
-        noValidate
-      >
-        <div className="sheet-grip" />
-        <div className="sheet-head">
-          <h2>{isNew ? 'Log a spend' : isRepayment ? 'Repayment' : 'Edit spend'}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon size={20} />
-          </button>
+    <Sheet label={isNew ? 'Add expense' : 'Edit expense'} onClose={onClose} onSubmit={save}>
+      <div className="sheet-head">
+        <h2>{isNew ? 'Log a spend' : isRepayment ? 'Repayment' : 'Edit spend'}</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={20} />
+        </button>
+      </div>
+
+      <div className="form">
+        {isRepayment && repaymentOf && (
+          <div className="banner">
+            You paid {personName(trip, repaymentOf.personId)} back for "{repaymentOf.reason || 'an IOU'}". To change the amount, untick it in the Ledger.
+          </div>
+        )}
+        {settledOnThis && !isRepayment && (
+          <div className="banner">Someone has already settled part of this bill, so its amounts are locked. Undo that in the Ledger to change them.</div>
+        )}
+
+        <div className="field">
+          {splitOn && <span className="field-label">Total bill</span>}
+          <label className="amount-big">
+            <span>₹</span>
+            <input
+              inputMode="decimal"
+              placeholder="0"
+              value={amount}
+              disabled={amountsLocked}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setError('');
+              }}
+              aria-label={splitOn ? 'Total bill in rupees' : 'Amount in rupees'}
+              autoFocus={isNew}
+            />
+          </label>
         </div>
 
-        <div className="form">
-          {isRepayment && repaymentOf && (
-            <div className="banner">
-              You paid {personName(trip, repaymentOf.personId)} back for "{repaymentOf.reason || 'an IOU'}". To change the amount, untick it in the Ledger.
-            </div>
-          )}
-          {settledOnThis && !isRepayment && (
-            <div className="banner">Someone has already settled part of this bill, so its amounts are locked. Undo that in the Ledger to change them.</div>
-          )}
-
-          <div className="field">
-            {splitOn && <span className="field-label">Total bill</span>}
-            <label className="amount-big">
-              <span>₹</span>
-              <input
-                inputMode="decimal"
-                placeholder="0"
-                value={amount}
-                disabled={amountsLocked}
-                onChange={(e) => {
-                  setAmount(e.target.value);
-                  setError('');
-                }}
-                aria-label={splitOn ? 'Total bill in rupees' : 'Amount in rupees'}
-                autoFocus={isNew}
-              />
-            </label>
-          </div>
-
-          {!isRepayment && (
-            <label className="toggle-row">
-              <span>
-                <b>Split with buddies</b>
-                <small>Shared bill, someone else paid, or several people paid</small>
-              </span>
-              <input type="checkbox" className="switch" aria-label="Split with buddies" checked={splitOn} disabled={amountsLocked} onChange={(e) => setSplitOn(e.target.checked)} />
-            </label>
-          )}
-
-          {splitOn && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>
-              <SplitEditor trip={trip} total={total} draft={draft} onChange={setDraft} onAddBuddy={addBuddy} disabled={amountsLocked} />
-            </motion.div>
-          )}
-
-          <div className="field">
-            <span className="field-label">Category</span>
-            <CategoryPicker value={category} onChange={pickCategory} />
-          </div>
-
-          <SubtypePicker categoryId={category} color={categories.get(category).color} value={subtypeId} onChange={setSubtypeId} mode={trip.mode} />
-
-          {trip.wallets.length > 0 && iPaySomething && !isRepayment && (
-            <div className="field">
-              <span className="field-label">{splitOn ? 'You paid from' : 'Paid from'}</span>
-              <div className="chips">
-                {trip.wallets.map((w) => (
-                  <button type="button" key={w.id} className="chip" aria-pressed={walletId === w.id} onClick={() => setWalletId(w.id)}>
-                    <WalletIcon kind={w.kind} size={18} />
-                    {w.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <label className="field">
-            <span>Date</span>
-            <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        {!isRepayment && (
+          <label className="toggle-row">
+            <span>
+              <b>Split with buddies</b>
+              <small>Shared bill, someone else paid, or several people paid</small>
+            </span>
+            <input type="checkbox" className="switch" aria-label="Split with buddies" checked={splitOn} disabled={amountsLocked} onChange={(e) => setSplitOn(e.target.checked)} />
           </label>
+        )}
 
+        {splitOn && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>
+            <SplitEditor trip={trip} total={total} draft={draft} onChange={setDraft} onAddBuddy={addBuddy} disabled={amountsLocked} />
+          </motion.div>
+        )}
+
+        <div className="field">
+          <span className="field-label">Category</span>
+          <CategoryPicker value={category} onChange={pickCategory} />
+        </div>
+
+        <SubtypePicker categoryId={category} color={categories.get(category).color} value={subtypeId} onChange={setSubtypeId} mode={trip.mode} />
+
+        {trip.wallets.length > 0 && iPaySomething && !isRepayment && (
           <div className="field">
-            <div className="phase-note">
-              <span className="field-label">Counts as</span>
-              {override && (
-                <button type="button" className="link-btn" style={{ fontSize: 12.5 }} onClick={() => setOverride(undefined)}>
-                  Reset to date ({PHASE_LABEL[autoPhase]})
-                </button>
-              )}
-            </div>
-            <div className="tabs small" role="tablist">
-              {PHASES.map((p) => (
-                <button type="button" key={p} role="tab" className="tab" aria-selected={phase === p} onClick={() => pickPhase(p)}>
-                  {phase === p && <motion.span layoutId="phase-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                  {PHASE_LABEL[p]}
+            <span className="field-label">{splitOn ? 'You paid from' : 'Paid from'}</span>
+            <div className="chips">
+              {trip.wallets.map((w) => (
+                <button type="button" key={w.id} className="chip" aria-pressed={walletId === w.id} onClick={() => setWalletId(w.id)}>
+                  <WalletIcon kind={w.kind} size={18} />
+                  {w.name}
                 </button>
               ))}
             </div>
           </div>
+        )}
 
-          <label className="field">
-            <span>Note</span>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Shack dinner at Baga" autoComplete="off" />
-          </label>
+        <label className="field">
+          <span>Date</span>
+          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
 
-          {error && <div className="error">{error}</div>}
+        <div className="field">
+          <div className="phase-note">
+            <span className="field-label">Counts as</span>
+            {override && (
+              <button type="button" className="link-btn" style={{ fontSize: 12.5 }} onClick={() => setOverride(undefined)}>
+                Reset to date ({PHASE_LABEL[autoPhase]})
+              </button>
+            )}
+          </div>
+          <div className="tabs small" role="tablist">
+            {PHASES.map((p) => (
+              <button type="button" key={p} role="tab" className="tab" aria-selected={phase === p} onClick={() => pickPhase(p)}>
+                {phase === p && <motion.span layoutId="phase-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                {PHASE_LABEL[p]}
+              </button>
+            ))}
+          </div>
+        </div>
 
-          {confirmDelete ? (
-            <div className="confirm">
-              <p>
-                {isRepayment
-                  ? 'Delete this repayment? The IOU goes back to unpaid.'
-                  : splitOn
-                    ? 'Delete this bill and the IOUs it created? You can undo it straight after.'
-                    : 'Delete this expense? You can undo it straight after.'}
-              </p>
-              <div className="row">
-                <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
-                  Keep
-                </button>
-                <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
-                  Delete
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="sheet-actions">
-              {!isNew && (
-                <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)} aria-label="Delete expense">
-                  <TrashIcon size={20} />
-                </button>
-              )}
-              <button type="submit" className="btn gold">
-                {isNew ? 'Drop it in' : 'Save'}
+        <label className="field">
+          <span>Note</span>
+          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Shack dinner at Baga" autoComplete="off" />
+        </label>
+
+        {error && <div className="error">{error}</div>}
+
+        {confirmDelete ? (
+          <div className="confirm">
+            <p>
+              {isRepayment
+                ? 'Delete this repayment? The IOU goes back to unpaid.'
+                : splitOn
+                  ? 'Delete this bill and the IOUs it created? You can undo it straight after.'
+                  : 'Delete this expense? You can undo it straight after.'}
+            </p>
+            <div className="row">
+              <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
+                Keep
+              </button>
+              <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
+                Delete
               </button>
             </div>
-          )}
-        </div>
-      </motion.form>
-    </>
+          </div>
+        ) : (
+          <div className="sheet-actions">
+            {!isNew && (
+              <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)} aria-label="Delete expense">
+                <TrashIcon size={20} />
+              </button>
+            )}
+            <button type="submit" className="btn gold">
+              {isNew ? 'Drop it in' : 'Save'}
+            </button>
+          </div>
+        )}
+      </div>
+    </Sheet>
   );
 }

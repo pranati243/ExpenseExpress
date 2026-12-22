@@ -9,10 +9,9 @@ import { useMoney } from '../lib/useMoney';
 import CoinShower from '../components/CoinShower';
 import JarSheet, { JarGlass } from '../components/JarSheet';
 import PageHead from '../components/PageHead';
-import TabBar from '../components/TabBar';
 import Toast from '../components/Toast';
+import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
-import { PlusIcon } from '../components/icons';
 
 type SheetState = { jar?: Jar; kind?: JarKind } | null;
 
@@ -154,12 +153,9 @@ export default function Goals() {
         At the end of each month, your monthly wrap-up suggests how to split what you saved into these.
       </p>
 
-      <motion.button className="fab above-tabbar" aria-label="New goal" onClick={() => setSheet({ kind: 'wish' })} whileTap={{ scale: 0.9 }}>
-        <PlusIcon size={30} strokeWidth={2.4} />
-      </motion.button>
+      <Fab label="New goal" onClick={() => setSheet({ kind: 'wish' })} />
 
       {party > 0 && <CoinShower key={party} delay={0.1} />}
-      <TabBar />
       <Toast toast={toast} onHide={hide} />
       <AnimatePresence>
         {sheet && (sheet.jar ? sheetJar : true) && (

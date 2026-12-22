@@ -10,8 +10,8 @@ import { lastWalletKey } from '../lib/prefs';
 import IouSheet from './IouSheet';
 import SettleSheet from './SettleSheet';
 import Toast from './Toast';
+import Fab from './Fab';
 import { useToast } from './useToast';
-import { PlusIcon } from './icons';
 
 type SheetState = { kind: 'iou'; iouId?: string; direction?: IouDirection } | { kind: 'settle'; personId: string } | null;
 
@@ -23,12 +23,12 @@ export interface LedgerViewProps {
   header: React.ReactNode;
   buddiesLabel?: string;
   /** Extra class for the add button, e.g. to sit above the tab bar. */
-  fabClass?: string;
-  footer?: React.ReactNode;
+  /** On a screen with the tab bar. */
+  withTabs?: boolean;
 }
 
 /** The IOU ledger: totals, a card per person with Settle up, and tick-off lists. Used by trips and Friends. */
-export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies', fabClass = '', footer }: LedgerViewProps) {
+export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies', withTabs = false }: LedgerViewProps) {
   const [sheet, setSheet] = useState<SheetState>(null);
   const [showSettled, setShowSettled] = useState(false);
   const { toast, show, hide } = useToast();
@@ -75,7 +75,7 @@ export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies
   const settleBalance = sheet?.kind === 'settle' ? balances.find((b) => b.personId === sheet.personId) : undefined;
 
   return (
-    <div className={`app ${fabClass ? 'with-tabbar' : ''}`}>
+    <div className={`app ${withTabs ? 'with-tabbar' : ''}`}>
       {header}
 
       <motion.div className="owe-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
@@ -145,19 +145,8 @@ export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies
         </>
       )}
 
-      <motion.button
-        className={`fab ${fabClass}`}
-        aria-label="Add IOU"
-        onClick={() => setSheet({ kind: 'iou' })}
-        whileTap={{ scale: 0.9 }}
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.15 }}
-      >
-        <PlusIcon size={30} strokeWidth={2.4} />
-      </motion.button>
+      <Fab label="Add IOU" onClick={() => setSheet({ kind: 'iou' })} />
 
-      {footer}
       <Toast toast={toast} onHide={hide} />
 
       <AnimatePresence>
