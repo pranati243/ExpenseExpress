@@ -8,6 +8,7 @@ import { formatINR } from '../lib/money';
 import { useMoney } from '../lib/useMoney';
 import CoinShower from '../components/CoinShower';
 import JarSheet, { JarGlass } from '../components/JarSheet';
+import GoalsGuide from '../components/GoalsGuide';
 import PageHead from '../components/PageHead';
 import Toast from '../components/Toast';
 import Fab from '../components/Fab';
@@ -50,6 +51,8 @@ export default function Goals() {
           <small>of {formatINR(m.balance)} in your account</small>
         </div>
       </div>
+
+      <GoalsGuide startOpen={open.length === 0} />
 
       <div className="section-label">
         Wishlist

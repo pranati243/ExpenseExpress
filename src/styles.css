@@ -4512,6 +4512,220 @@ textarea.input {
   outline: none;
 }
 
+/* ================= Home: search first, then quick picks ================= */
+
+.avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.avatar-gear {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(20, 20, 19, 0.25);
+}
+
+.avatar-gear svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Stays at the top while the page scrolls under it. */
+.home-search {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 10;
+  margin: 0 -18px;
+  padding: 4px 18px 12px;
+  background: var(--paper);
+}
+
+.home-search label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 6px 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 12px -8px rgba(20, 20, 19, 0.3);
+  color: var(--accent);
+}
+
+.home-search label:focus-within {
+  border-color: var(--accent);
+}
+
+.home-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.home-search button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+}
+
+.search-count {
+  margin: 6px 2px 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.home-title {
+  margin: 26px 0 12px;
+  font-size: 19px;
+}
+
+.cat-rail {
+  display: flex;
+  gap: 6px;
+  margin: 0 -18px 18px;
+  padding: 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cat-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-rail button {
+  flex: 0 0 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+
+.cat-rail button:active {
+  transform: scale(0.93);
+}
+
+.cat-rail span {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 13%, var(--card));
+  color: var(--c);
+}
+
+.balance-card .balance-big {
+  margin-top: 48px;
+  font-size: min(52px, calc((min(100vw, 560px) - 64px) / var(--chars, 7) * 1.62));
+}
+
+.balance-card .period-label {
+  margin-top: 16px;
+}
+
+/* ================= Goals: how it works ================= */
+
+.guide {
+  margin-top: 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 16px;
+  font-weight: 650;
+  font-size: 15px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.guide[open] summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.guide-body {
+  padding: 0 16px 16px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.guide-body b {
+  color: var(--ink);
+}
+
+.guide-body p {
+  margin: 0;
+}
+
+.guide-body h3 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.guide-body ol {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+
+.guide-body li + li {
+  margin-top: 4px;
+}
+
 /* Cards give a little under the finger. */
 .pass,
 .trip-now,

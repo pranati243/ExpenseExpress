@@ -16,7 +16,7 @@ import Sheet from './Sheet';
 import SubtypePicker from './SubtypePicker';
 import { useCategories } from '../lib/useCategories';
 
-export type EntryTarget = { kind: 'out'; expense?: Expense } | { kind: 'in'; income?: Income };
+export type EntryTarget = { kind: 'out'; expense?: Expense; /** Picked already, for a new spend. */ category?: CategoryId } | { kind: 'in'; income?: Income };
 
 const METHODS: { id: PayMethod; label: string; icon: React.ReactNode }[] = [
   { id: 'upi', label: 'UPI', icon: <PhonePayIcon size={18} /> },
@@ -51,7 +51,7 @@ export default function EntrySheet({
   const [note, setNote] = useState(existing?.note ?? '');
   const ex = target.kind === 'out' ? target.expense : undefined;
   const inc = target.kind === 'in' ? target.income : undefined;
-  const [category, setCategory] = useState<CategoryId>(ex?.category ?? 'food');
+  const [category, setCategory] = useState<CategoryId>(ex?.category ?? (target.kind === 'out' ? target.category : undefined) ?? 'food');
   const [subtypeId, setSubtypeId] = useState<string | undefined>(ex?.subtypeId);
   const [method, setMethod] = useState<PayMethod | undefined>(ex?.method ?? ((localStorage.getItem(LAST_METHOD_KEY) as PayMethod | null) || undefined));
   const [source, setSource] = useState(inc?.source ?? 'gift');

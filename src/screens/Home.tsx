@@ -6,7 +6,7 @@ import { db } from '../db';
 import { currentBalance, summarise } from '../lib/balance';
 import { addDaysISO, daysBetween, formatDay, formatShort, todayISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
-import { groupItemsByDay, itemId, type MoneyItem } from '../lib/moneyItems';
+import { groupItemsByDay, itemCreated, itemDate, itemId, type MoneyItem } from '../lib/moneyItems';
 import { formatPeriod, inPeriod, periodOf, shiftPeriod } from '../lib/periods';
 import { safeToSpend } from '../lib/monthly';
 import { availableBalances, jarBalances, totalInJars, tripUseByJar } from '../lib/jars';
@@ -23,7 +23,9 @@ import CoinDrop from '../components/CoinDrop';
 import Toast from '../components/Toast';
 import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
-import { Coin, TravelIcon } from '../components/icons';
+import { CategoryIcon, CloseIcon, Coin, SearchIcon, TravelIcon } from '../components/icons';
+import { incomeSource } from '../lib/income';
+import { matches } from '../lib/search';
 import { lastBackupAt } from '../lib/prefs';
 
 function greeting(now: Date): string {
@@ -46,6 +48,7 @@ export default function Home() {
   }, []) ?? 0;
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
+  const [query, setQuery] = useState('');
   const [planOpen, setPlanOpen] = useState(false);
   const { toast, show, hide } = useToast();
   const [drops, setDrops] = useState<{ key: number; x: number; y: number }[]>([]);
@@ -116,6 +119,34 @@ export default function Home() {
 
   const shownDays = limitDays(data.days, 12);
 
+  // Search covers everything you've logged, trips included.
+  const searching = query.trim() !== '';
+  const tripById = new Map((trips ?? []).map((t) => [t.id, t]));
+  const found: MoneyItem[] = !searching
+    ? []
+    : [...(expenses ?? []).map((e) => ({ type: 'out' as const, e })), ...(incomes ?? []).map((i) => ({ type: 'in' as const, i }))]
+        .filter((m) =>
+          m.type === 'out'
+            ? matches(query, [m.e.note, categories.get(m.e.category).label, categories.getSubtype(m.e.subtypeId)?.label, m.e.tripId && tripById.get(m.e.tripId)?.name, formatINR(m.e.amount)])
+            : matches(query, [m.i.note, incomeSource(m.i.source).label, 'money in', formatINR(m.i.amount)]),
+        )
+        .sort((a, b) => (itemDate(a) === itemDate(b) ? itemCreated(b) - itemCreated(a) : itemDate(a) < itemDate(b) ? 1 : -1));
+  const foundDays = groupItemsByDay(found.slice(0, 60));
+
+  const row = (m: MoneyItem) => {
+    const trip = m.type === 'out' && m.e.tripId ? tripById.get(m.e.tripId) : undefined;
+    return (
+      <MoneyRow
+        key={itemId(m)}
+        item={m}
+        trip={trip}
+        cat={m.type === 'out' ? categories.get(m.e.category) : undefined}
+        type={m.type === 'out' ? categories.getSubtype(m.e.subtypeId) : undefined}
+        onOpen={() => (trip ? navigate(`/trip/${trip.id}`) : setSheet(m.type === 'out' ? { kind: 'out', expense: m.e } : { kind: 'in', income: m.i }))}
+      />
+    );
+  };
+
   return (
     <div className="app with-tabbar">
       <header className="home-head">
@@ -125,16 +156,55 @@ export default function Home() {
           </div>
           <div className="home-date">{now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         </div>
-        <Link to="/settings" className="icon-btn" aria-label="Settings">
-          <GearIcon />
+        <Link to="/settings" className="avatar" aria-label="Settings">
+          {profile.name.trim().charAt(0).toUpperCase()}
+          <span className="avatar-gear">
+            <GearIcon />
+          </span>
         </Link>
       </header>
+
+      <form
+        className="home-search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          (document.activeElement as HTMLElement | null)?.blur();
+        }}
+      >
+        <label>
+          <SearchIcon size={22} />
+          <input type="text" inputMode="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your spends" aria-label="Search your spends" autoComplete="off" />
+          {query && (
+            <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+              <CloseIcon size={18} />
+            </button>
+          )}
+        </label>
+      </form>
+
+      {searching ? (
+        <section aria-live="polite">
+          <div className="search-count">
+            {found.length === 0 ? `Nothing matches "${query.trim()}". Try a note, a category or an amount.` : `${found.length} result${found.length === 1 ? '' : 's'}${found.length > 60 ? ', newest 60 shown' : ''}`}
+          </div>
+          {foundDays.map((d) => (
+            <section className="day" key={d.date}>
+              <div className="day-head">
+                <div className="day-title">{d.date === today ? 'Today' : formatDay(d.date)}</div>
+              </div>
+              <div className="ledger">{d.items.map(row)}</div>
+            </section>
+          ))}
+        </section>
+      ) : (
+      <>
 
       <motion.section className="hero balance-card" style={{ '--chars': formatINR(data.balance).length } as React.CSSProperties} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <div className="hero-top">
           <span>In your account</span>
         </div>
-        <Sticker name="coins" height={108} />
+        <Sticker name="coins" height={72} />
         <AnimatedAmount remember="balance" value={data.balance} className={`balance-big ${data.balance < 0 ? 'neg' : ''}`} />
         {inJars > 0 && (
           <Link to="/goals" className="free-line">
@@ -159,6 +229,18 @@ export default function Home() {
           )}
         </div>
       </motion.section>
+
+      <h2 className="home-title">What did you spend on?</h2>
+      <div className="cat-rail">
+        {categories.all.map((c) => (
+          <button key={c.id} type="button" style={{ '--c': c.color } as React.CSSProperties} onClick={() => setSheet({ kind: 'out', category: c.id })} aria-label={`Log a spend: ${c.label}`}>
+            <span>
+              <CategoryIcon icon={c.icon} size={44} />
+            </span>
+            {c.label}
+          </button>
+        ))}
+      </div>
 
       {data.lastMonth && (
         <Link to={`/month/${data.lastMonth.start}`} className="landed">
@@ -250,15 +332,7 @@ export default function Home() {
                   <div className="day-title">{d.date === today ? 'Today' : formatDay(d.date)}</div>
                 </div>
                 <div className="ledger">
-                  {d.items.map((m) => (
-                    <MoneyRow
-                      key={itemId(m)}
-                      item={m}
-                      cat={m.type === 'out' ? categories.get(m.e.category) : undefined}
-                      type={m.type === 'out' ? categories.getSubtype(m.e.subtypeId) : undefined}
-                      onOpen={() => setSheet(m.type === 'out' ? { kind: 'out', expense: m.e } : { kind: 'in', income: m.i })}
-                    />
-                  ))}
+                  {d.items.map(row)}
                 </div>
               </motion.section>
             ))}
@@ -269,6 +343,9 @@ export default function Home() {
             </button>
           )}
         </>
+      )}
+
+      </>
       )}
 
       <Fab label="Add a spend or money in" onClick={() => setSheet({ kind: 'out' })} />
