@@ -166,6 +166,8 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
                   {loaded.backup.trips.length} trip{loaded.backup.trips.length === 1 ? '' : 's'}, {plan.expenses} expense{plan.expenses === 1 ? '' : 's'}, {plan.ious} IOU
                   {plan.ious === 1 ? '' : 's'}
                   {plan.categories > 0 ? `, ${plan.categories} of your own categor${plan.categories === 1 ? 'y' : 'ies'}` : ''}
+                  {loaded.backup.incomes?.length ? `, ${loaded.backup.incomes.length} money in` : ''}
+                  {loaded.backup.expenses.some((e) => !e.tripId) ? `, ${loaded.backup.expenses.filter((e) => !e.tripId).length} everyday spends` : ''}
                 </div>
                 {plan.newTrips.length > 0 && <PlanLine label="New here" names={plan.newTrips} />}
                 {plan.updatedTrips.length > 0 && <PlanLine label="Will be replaced with the file's version" names={plan.updatedTrips} />}
@@ -186,7 +188,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
                     <input type="radio" name="mode" checked={mode === 'replace'} onChange={() => setMode('replace')} />
                     <span>
                       <b>Replace everything here</b>
-                      <small>This device ends up with exactly what's in the file.</small>
+                      <small>This device ends up with exactly what's in the file, including your name and balance. Best for moving everything from laptop to phone.</small>
                     </span>
                   </label>
                 </div>

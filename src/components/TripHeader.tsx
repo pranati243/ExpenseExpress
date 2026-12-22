@@ -15,7 +15,7 @@ export default function TripHeader({ trip, active, openCount }: { trip: Trip; ac
   return (
     <>
       <div className="topbar">
-        <button className="icon-btn" onClick={() => navigate('/')} aria-label="All trips">
+        <button className="icon-btn" onClick={() => navigate('/trips')} aria-label="All trips">
           <BackIcon size={22} />
         </button>
         <h1>{trip.name}</h1>

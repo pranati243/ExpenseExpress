@@ -1,0 +1,208 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { AnimatePresence, motion } from 'motion/react';
+import { useMemo, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router';
+import { db, type Trip } from '../db';
+import { summarise } from '../lib/balance';
+import { formatDay, todayISO, toISO } from '../lib/dates';
+import { formatINR, formatINRShort } from '../lib/money';
+import { itemCreated, itemId, type MoneyItem } from '../lib/moneyItems';
+import { useCategories } from '../lib/useCategories';
+import { useProfile } from '../lib/useProfile';
+import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
+import MoneyRow from '../components/MoneyRow';
+import TabBar from '../components/TabBar';
+import Toast from '../components/Toast';
+import { useToast } from '../components/useToast';
+import { BackIcon, PlusIcon } from '../components/icons';
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+interface DayCell {
+  date: string;
+  spent: number;
+  trips: number;
+  moneyIn: number;
+}
+
+export default function Calendar() {
+  const profile = useProfile();
+  const navigate = useNavigate();
+  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
+  const incomes = useLiveQuery(() => db.incomes.toArray(), []);
+  const trips = useLiveQuery(() => db.trips.toArray(), []);
+  const categories = useCategories();
+  const today = todayISO();
+  const [month, setMonth] = useState(() => {
+    const d = new Date();
+    return { y: d.getFullYear(), m: d.getMonth() };
+  });
+  const [selected, setSelected] = useState(today);
+  const [sheet, setSheet] = useState<EntryTarget | null>(null);
+  const { toast, show, hide } = useToast();
+
+  const view = useMemo(() => {
+    if (!expenses || !incomes) return null;
+    const first = new Date(month.y, month.m, 1);
+    const last = new Date(month.y, month.m + 1, 0);
+    const range = { start: toISO(first), end: toISO(last) };
+    const cells = new Map<string, DayCell>();
+    for (let d = 1; d <= last.getDate(); d++) {
+      const date = toISO(new Date(month.y, month.m, d));
+      cells.set(date, { date, spent: 0, trips: 0, moneyIn: 0 });
+    }
+    for (const e of expenses) {
+      const c = cells.get(e.date);
+      if (!c) continue;
+      if (e.tripId) c.trips += e.amount;
+      else c.spent += e.amount;
+    }
+    for (const i of incomes) {
+      const c = cells.get(i.date);
+      if (c && !i.adjustment) c.moneyIn += i.amount;
+    }
+    const lead = (first.getDay() + 6) % 7; // Monday first
+    const maxSpend = Math.max(1, ...[...cells.values()].map((c) => c.spent));
+    return { cells: [...cells.values()], lead, maxSpend, summary: summarise(range, expenses, incomes) };
+  }, [expenses, incomes, month]);
+
+  const dayItems = useMemo<MoneyItem[]>(() => {
+    if (!expenses || !incomes) return [];
+    return [
+      ...expenses.filter((e) => e.date === selected).map((e) => ({ type: 'out' as const, e })),
+      ...incomes.filter((i) => i.date === selected).map((i) => ({ type: 'in' as const, i })),
+    ].sort((a, b) => itemCreated(b) - itemCreated(a));
+  }, [expenses, incomes, selected]);
+
+  if (profile === null) return <Navigate to="/welcome" replace />;
+  if (!profile || !view || !trips) return <div className="app" />;
+
+  const tripById = new Map<string, Trip>(trips.map((t) => [t.id, t]));
+  const title = new Date(month.y, month.m, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const step = (by: number) =>
+    setMonth(({ y, m }) => {
+      const d = new Date(y, m + by, 1);
+      return { y: d.getFullYear(), m: d.getMonth() };
+    });
+
+  return (
+    <div className="app with-tabbar">
+      <header className="cal-head">
+        <button className="icon-btn" onClick={() => step(-1)} aria-label="Previous month">
+          <BackIcon size={20} />
+        </button>
+        <h1>{title}</h1>
+        <button className="icon-btn flip" onClick={() => step(1)} aria-label="Next month">
+          <BackIcon size={20} />
+        </button>
+      </header>
+
+      <div className="stats">
+        <div className="stat">
+          <div className="k">Came in</div>
+          <div className="v num in">+{formatINRShort(view.summary.moneyIn)}</div>
+        </div>
+        <div className="stat">
+          <div className="k">Spent</div>
+          <div className="v num">{formatINRShort(view.summary.spent)}</div>
+        </div>
+        <div className="stat">
+          <div className="k">Trips</div>
+          <div className="v num">{formatINRShort(view.summary.trips)}</div>
+        </div>
+      </div>
+
+      <div className="cal-grid" role="grid" aria-label={title}>
+        {WEEKDAYS.map((w) => (
+          <div key={w} className="cal-wd" role="columnheader">
+            {w}
+          </div>
+        ))}
+        {Array.from({ length: view.lead }, (_, i) => (
+          <div key={'pad' + i} />
+        ))}
+        {view.cells.map((c) => {
+          const day = Number(c.date.slice(8));
+          const heat = c.spent / view.maxSpend;
+          return (
+            <button
+              key={c.date}
+              type="button"
+              role="gridcell"
+              aria-selected={selected === c.date}
+              aria-label={`${formatDay(c.date)}: spent ${formatINR(c.spent)}${c.moneyIn ? `, money in ${formatINR(c.moneyIn)}` : ''}${c.trips ? `, trips ${formatINR(c.trips)}` : ''}`}
+              className={`cal-cell ${c.date === today ? 'today' : ''} ${selected === c.date ? 'sel' : ''} ${c.date > today ? 'future' : ''}`}
+              onClick={() => setSelected(c.date)}
+            >
+              {c.spent > 0 && <span className="cal-heat" style={{ opacity: 0.12 + heat * 0.4 }} />}
+              <span className="cal-num">{day}</span>
+              {c.spent > 0 && <span className="cal-amt">{formatINRShort(c.spent).replace('₹', '')}</span>}
+              <span className="cal-dots">
+                {c.moneyIn > 0 && <i className="dot in" />}
+                {c.trips > 0 && <i className="dot trip" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="cal-legend">
+        <span>
+          <i className="dot in" /> money in
+        </span>
+        <span>
+          <i className="dot trip" /> trip spend
+        </span>
+        <span>darker = spent more</span>
+      </div>
+
+      <div className="section-label">{selected === today ? 'Today' : formatDay(selected)}</div>
+      {dayItems.length === 0 ? (
+        <div className="timeline-empty small">Nothing on this day.</div>
+      ) : (
+        <motion.div className="ledger" key={selected} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+          {dayItems.map((m) => {
+            const trip = m.type === 'out' && m.e.tripId ? tripById.get(m.e.tripId) : undefined;
+            return (
+              <MoneyRow
+                key={itemId(m)}
+                item={m}
+                cat={m.type === 'out' ? categories.get(m.e.category) : undefined}
+                type={m.type === 'out' ? categories.getSubtype(m.e.subtypeId) : undefined}
+                trip={trip}
+                onOpen={() => {
+                  if (trip) navigate(`/trip/${trip.id}`);
+                  else setSheet(m.type === 'out' ? { kind: 'out', expense: m.e } : { kind: 'in', income: m.i });
+                }}
+              />
+            );
+          })}
+        </motion.div>
+      )}
+
+      <motion.button className="fab above-tabbar" aria-label={`Add to ${formatDay(selected)}`} onClick={() => setSheet({ kind: 'out' })} whileTap={{ scale: 0.9 }}>
+        <PlusIcon size={30} strokeWidth={2.4} />
+      </motion.button>
+
+      <TabBar />
+      <Toast toast={toast} onHide={hide} />
+      <AnimatePresence>
+        {sheet && (
+          <EntrySheet
+            key={sheet.kind === 'out' ? (sheet.expense?.id ?? 'new') : (sheet.income?.id ?? 'new-in')}
+            target={sheet}
+            defaultDate={selected}
+            onClose={() => setSheet(null)}
+            onSaved={(m) => {
+              setSheet(null);
+              show(m);
+            }}
+            onDeleted={(m, undo) => {
+              setSheet(null);
+              show(m, undo);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

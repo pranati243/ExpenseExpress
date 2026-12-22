@@ -22,7 +22,9 @@ export const ICON_CHOICES = [
   'phone',
   'receipt',
 ] as const;
-export type IconName = BuiltinCategoryId | (typeof ICON_CHOICES)[number];
+/** Icons used for money coming in. */
+export type IncomeIconName = 'pouch' | 'bank' | 'briefcase' | 'refund';
+export type IconName = BuiltinCategoryId | (typeof ICON_CHOICES)[number] | IncomeIconName;
 
 export interface Category {
   id: CategoryId;

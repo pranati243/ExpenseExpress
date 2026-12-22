@@ -55,9 +55,13 @@ export interface Split {
   weights?: Record<Who, number>;
 }
 
+/** How a general (non-trip) spend was paid. All of them come out of your one account. */
+export type PayMethod = 'cash' | 'upi' | 'card';
+
 export interface Expense {
   id: string;
-  tripId: string;
+  /** Set for trip spends; empty for everyday spends. */
+  tripId?: string;
   /**
    * What counts as your spending right now, in paise.
    * For a split this is your share minus whatever you still owe on it;
@@ -78,6 +82,62 @@ export interface Expense {
   split?: Split;
   /** Present when this entry is a repayment of an "I owe" IOU. */
   iouId?: string;
+  /** Everyday spends: how you paid. */
+  method?: PayMethod;
+  /** Set when an autopay created this entry. */
+  recurringId?: string;
+  createdAt: number;
+}
+
+/** You, and the starting point of your balance. One row, id 'me'. */
+export interface Profile {
+  id: 'me';
+  name: string;
+  /** What you said you had when you set the app up, in paise. */
+  startBalance: number;
+  /** When setup happened. Entries created after this move the balance; older ones were already in it. */
+  setupAt: number;
+  setupDate: string;
+  /** Day of the month your money arrives; months run from this day to the day before it. */
+  payday: number;
+}
+
+/** Money that came in. */
+export interface Income {
+  id: string;
+  amount: number;
+  date: string;
+  /** Allowance, stipend, salary, gift, refund... */
+  source: string;
+  note: string;
+  recurringId?: string;
+  /** A correction you made with "Set my balance"; moves the balance but isn't income. Can be negative. */
+  adjustment?: boolean;
+  createdAt: number;
+}
+
+export type RecurringKind = 'in' | 'out';
+
+/** Something that repeats every month on a set day: your income, or an autopay. */
+export interface Recurring {
+  id: string;
+  kind: RecurringKind;
+  label: string;
+  amount: number;
+  /** 1–31; months shorter than this use their last day. */
+  dayOfMonth: number;
+  /** First date it may happen on. */
+  startDate: string;
+  endDate?: string;
+  /** Last date already handled, so nothing is added twice. */
+  lastRunDate?: string;
+  paused?: boolean;
+  /** Money in only. */
+  source?: string;
+  /** Autopay only. */
+  category?: CategoryId;
+  subtypeId?: string;
+  method?: PayMethod;
   createdAt: number;
 }
 
@@ -137,6 +197,9 @@ export const db = new Dexie('ExpenseExpress') as Dexie & {
   ious: EntityTable<Iou, 'id'>;
   categories: EntityTable<StoredCategory, 'id'>;
   subtypes: EntityTable<StoredSubtype, 'id'>;
+  profile: EntityTable<Profile, 'id'>;
+  incomes: EntityTable<Income, 'id'>;
+  recurring: EntityTable<Recurring, 'id'>;
 };
 
 db.version(1).stores({
@@ -167,6 +230,22 @@ db.version(4)
   })
   // Existing installs get the Transport types once, on upgrade.
   .upgrade((tx) => tx.table('subtypes').bulkPut(seedSubtypes()));
+
+db.version(5)
+  .stores({
+    trips: 'id, createdAt',
+    expenses: 'id, tripId, date, [tripId+date], iouId, category, subtypeId, createdAt, recurringId',
+    ious: 'id, tripId, personId, sourceExpenseId, category',
+    categories: 'id, createdAt',
+    subtypes: 'id, categoryId, createdAt',
+    profile: 'id',
+    incomes: 'id, date, createdAt, recurringId',
+    recurring: 'id, kind, createdAt',
+  })
+  // Upgrading straight from version 3 or older skips version 4's step, so make sure the types exist.
+  .upgrade(async (tx) => {
+    if ((await tx.table('subtypes').count()) === 0) await tx.table('subtypes').bulkPut(seedSubtypes());
+  });
 
 // Fresh installs get them when the database is first created.
 db.on('populate', (tx) => {

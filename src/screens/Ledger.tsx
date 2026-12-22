@@ -35,7 +35,7 @@ export default function Ledger() {
     };
   }, [ious]);
 
-  if (trip === null) return <Navigate to="/" replace />;
+  if (trip === null) return <Navigate to="/trips" replace />;
   if (!trip || !ious) return <div className="app" />;
 
   const youOwe = groups.iOwe.reduce((s, i) => s + remainingOf(i), 0);

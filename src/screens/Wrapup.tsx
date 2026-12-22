@@ -26,7 +26,7 @@ export default function Wrapup() {
   const sheetRef = useRef<HTMLDivElement>(null);
   const categories = useCategories();
 
-  if (trip === null) return <Navigate to="/" replace />;
+  if (trip === null) return <Navigate to="/trips" replace />;
   if (!trip || !expenses || !ious || !data) return <div className="app" />;
 
   const openIous = ious.filter((i) => !isSettled(i)).length;

@@ -40,7 +40,7 @@ export default function TripDashboard() {
   }, [trip, expenses, filter]);
   const days = useMemo(() => groupByDay(visible), [visible]);
 
-  if (trip === null) return <Navigate to="/" replace />;
+  if (trip === null) return <Navigate to="/trips" replace />;
   if (!trip || !expenses || !ious || !stats) return <div className="app" />;
   const openIous = ious.filter((i) => !isSettled(i)).length;
 

@@ -229,7 +229,33 @@ const ParkingIcon = (p: IconProps) => (
   </Svg>
 );
 
+const BankIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 9.5 12 4l9 5.5H3Z" />
+    <path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3 20h18M4 17.5h16" />
+  </Svg>
+);
+
+const BriefcaseIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M3 12.5h18M11 12.5v2h2v-2" />
+  </Svg>
+);
+
+const RefundIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
+    <path d="m8 5-4 4 4 4" />
+  </Svg>
+);
+
 const CATEGORY_ICON: Record<IconName, (p: IconProps) => React.JSX.Element> = {
+  // Defined with the wallet icons further down; wrapped so it is looked up when drawn.
+  pouch: (p) => <PouchIcon {...p} />,
+  bank: BankIcon,
+  briefcase: BriefcaseIcon,
+  refund: RefundIcon,
   transport: RouteIcon,
   plane: PlaneIcon,
   train: TrainIcon,

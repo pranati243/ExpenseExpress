@@ -51,7 +51,7 @@ export default function TripForm() {
   }, [id]);
 
   if (existing === undefined || used === undefined) return <div className="app" />;
-  if (id && existing === null) return <Navigate to="/" replace />;
+  if (id && existing === null) return <Navigate to="/trips" replace />;
   // Keyed so the form's starting state comes straight from the loaded trip.
   return <TripFormBody key={existing?.id ?? 'new'} existing={existing ?? undefined} usedWallets={used.wallets} usedPeople={used.people} />;
 }
@@ -116,13 +116,13 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
   async function remove() {
     if (!id) return;
     await deleteTrip(id);
-    navigate('/', { replace: true });
+    navigate('/trips', { replace: true });
   }
 
   return (
     <div className="app">
       <div className="topbar">
-        <button className="icon-btn" onClick={() => navigate(id ? `/trip/${id}` : '/')} aria-label="Back" type="button">
+        <button className="icon-btn" onClick={() => navigate(id ? `/trip/${id}` : '/trips')} aria-label="Back" type="button">
           <BackIcon size={22} />
         </button>
         <h1>{editing ? 'Edit trip' : 'New trip'}</h1>

@@ -1,114 +1,180 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { db, type Trip } from '../db';
-import { tripStatus, type TripStatus } from '../lib/calc';
-import { formatRange } from '../lib/dates';
+import { useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { db } from '../db';
+import { currentBalance, summarise } from '../lib/balance';
+import { formatDay, formatShort, todayISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
-import RouteLine from '../components/RouteLine';
-import { Coin, PlusIcon } from '../components/icons';
-import EmptySuitcase from '../components/EmptySuitcase';
-import BackupSheet from '../components/BackupSheet';
-import CategoriesSheet from '../components/CategoriesSheet';
+import { groupItemsByDay, itemId, type MoneyItem } from '../lib/moneyItems';
+import { formatPeriod, periodOf } from '../lib/periods';
+import { nextDue } from '../lib/recurring';
+import { useCategories } from '../lib/useCategories';
+import { useProfile } from '../lib/useProfile';
+import AnimatedAmount from '../components/AnimatedAmount';
+import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
+import MoneyRow from '../components/MoneyRow';
+import TabBar from '../components/TabBar';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
-import { lastBackupAt } from '../lib/prefs';
+import { Coin, PlusIcon } from '../components/icons';
 
-const STATUS_LABEL: Record<TripStatus, string> = {
-  upcoming: 'Upcoming',
-  ongoing: 'On trip',
-  completed: 'Completed',
-};
-
-const STATUS_ORDER: Record<TripStatus, number> = { ongoing: 0, upcoming: 1, completed: 2 };
+function greeting(now: Date): string {
+  const h = now.getHours();
+  return h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
 
 export default function Home() {
-  const trips = useLiveQuery(() => db.trips.toArray(), []);
-  const [backupOpen, setBackupOpen] = useState(false);
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const profile = useProfile();
+  const navigate = useNavigate();
+  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
+  const incomes = useLiveQuery(() => db.incomes.toArray(), []);
+  const ious = useLiveQuery(() => db.ious.toArray(), []);
+  const income = useLiveQuery(() => db.recurring.where('kind').equals('in').toArray(), []);
+  const categories = useCategories();
+  const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const { toast, show, hide } = useToast();
-  const totals = useLiveQuery(async () => {
-    const map = new Map<string, number>();
-    await db.expenses.each((e) => map.set(e.tripId, (map.get(e.tripId) ?? 0) + e.amount));
-    return map;
-  }, []);
+  // The time of day for the greeting, read once when the screen opens.
+  const [now] = useState(() => new Date());
 
-  const sorted = (trips ?? []).slice().sort((a, b) => {
-    const s = STATUS_ORDER[tripStatus(a)] - STATUS_ORDER[tripStatus(b)];
-    if (s !== 0) return s;
-    // Completed: most recent first. Others: soonest first.
-    return tripStatus(a) === 'completed' ? (a.startDate < b.startDate ? 1 : -1) : a.startDate < b.startDate ? -1 : 1;
-  });
+  const today = todayISO();
+  const data = useMemo(() => {
+    if (!profile || !expenses || !incomes || !ious) return null;
+    const period = periodOf(today, profile.payday);
+    const everyday: MoneyItem[] = [
+      ...expenses.filter((e) => !e.tripId).map((e) => ({ type: 'out' as const, e })),
+      ...incomes.map((i) => ({ type: 'in' as const, i })),
+    ];
+    return {
+      balance: currentBalance(profile, expenses, incomes, ious),
+      period,
+      summary: summarise(period, expenses, incomes),
+      days: groupItemsByDay(everyday),
+      count: everyday.length,
+    };
+  }, [profile, expenses, incomes, ious, today]);
+
+  if (profile === null) return <Navigate to="/welcome" replace />;
+  if (!profile || !data) return <div className="app" />;
+
+  const upcoming = (income ?? [])
+    .filter((r) => !r.paused)
+    .map((r) => ({ r, date: nextDue(r, today) }))
+    .filter((x): x is { r: typeof x.r; date: string } => Boolean(x.date))
+    .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+
+  const shownDays = limitDays(data.days, 12);
 
   return (
-    <div className="app">
-      <header className="brand">
-        <motion.div
-          initial={{ rotateY: 0 }}
-          animate={{ rotateY: 360 }}
-          transition={{ duration: 1.2, ease: 'easeInOut', delay: 0.2 }}
-        >
-          <Coin size={52} />
-        </motion.div>
+    <div className="app with-tabbar">
+      <header className="home-head">
         <div>
-          <div className="brand-title">
-            Expense<em>Express</em>
+          <div className="home-hello">
+            {greeting(now)}, <em>{profile.name}</em>
           </div>
-          <div className="brand-sub">Every rupee, every stop.</div>
+          <div className="home-date">{now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         </div>
+        <Link to="/settings" className="icon-btn" aria-label="Settings">
+          <GearIcon />
+        </Link>
       </header>
 
-      {trips === undefined ? null : trips.length === 0 ? (
-        <motion.div className="empty" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <EmptySuitcase />
-          <h2>No trips packed yet</h2>
-          <p>Set up a trip with your budget and the money you're carrying, then log every spend along the way.</p>
-          <Link to="/trip/new" className="btn gold">
-            <PlusIcon size={20} /> Plan a trip
-          </Link>
-        </motion.div>
+      <motion.section className="hero balance-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="hero-top">
+          <span>In your account</span>
+          <Coin size={28} />
+        </div>
+        <AnimatedAmount value={data.balance} className={`balance-big ${data.balance < 0 ? 'neg' : ''}`} />
+        <div className="period-label">{formatPeriod(data.period)}</div>
+        <div className="period-stats">
+          <div>
+            <span>Came in</span>
+            <b className="num in">+{formatINR(data.summary.moneyIn)}</b>
+          </div>
+          <div>
+            <span>Spent</span>
+            <b className="num">{formatINR(data.summary.spent)}</b>
+          </div>
+          {data.summary.trips > 0 && (
+            <Link to="/trips" replace>
+              <span>On trips</span>
+              <b className="num">{formatINR(data.summary.trips)}</b>
+            </Link>
+          )}
+        </div>
+      </motion.section>
+
+      {upcoming && (
+        <div className="next-in">
+          <span className="next-dot" />
+          Next: <b>{upcoming.r.label}</b> {formatINR(upcoming.r.amount)} on {formatShort(upcoming.date)}
+        </div>
+      )}
+
+      <div className="section-label">Recent</div>
+      {data.count === 0 ? (
+        <div className="timeline-empty">
+          <Coin size={44} />
+          <p>Nothing logged yet. Tap the coin to add a spend, or money that came in.</p>
+        </div>
       ) : (
         <>
-          <div className="section-label">Your boarding passes</div>
-          {sorted.map((t, i) => (
-            <motion.div
-              key={t.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.06, type: 'spring', stiffness: 260, damping: 24 }}
-            >
-              <TripCard trip={t} spent={totals?.get(t.id) ?? 0} />
-            </motion.div>
-          ))}
-          <div className="spacer" />
-          <Link to="/trip/new" className="btn ghost block">
-            <PlusIcon size={20} /> New trip
-          </Link>
+          <AnimatePresence initial={false}>
+            {shownDays.map((d) => (
+              <motion.section className="day" key={d.date} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <div className="day-head">
+                  <div className="day-title">{d.date === today ? 'Today' : formatDay(d.date)}</div>
+                </div>
+                <div className="ledger">
+                  {d.items.map((m) => (
+                    <MoneyRow
+                      key={itemId(m)}
+                      item={m}
+                      cat={m.type === 'out' ? categories.get(m.e.category) : undefined}
+                      type={m.type === 'out' ? categories.getSubtype(m.e.subtypeId) : undefined}
+                      onOpen={() => setSheet(m.type === 'out' ? { kind: 'out', expense: m.e } : { kind: 'in', income: m.i })}
+                    />
+                  ))}
+                </div>
+              </motion.section>
+            ))}
+          </AnimatePresence>
+          {shownDays.length < data.days.length && (
+            <button type="button" className="btn ghost block" style={{ marginTop: 14 }} onClick={() => navigate('/calendar')}>
+              See everything in the calendar
+            </button>
+          )}
         </>
       )}
 
-      {/* Tucked away on purpose: only needed when moving data between laptop and phone. */}
-      <footer className="home-footer">
-        <button type="button" className="quiet-link" onClick={() => setCategoriesOpen(true)}>
-          Categories
-        </button>
-        <span className="quiet-dot" aria-hidden="true">·</span>
-        <button type="button" className="quiet-link" onClick={() => setBackupOpen(true)}>
-          Backup &amp; move data
-        </button>
-        {trips && trips.length > 0 && !backupOpen && <BackupAge />}
-      </footer>
+      <motion.button
+        className="fab above-tabbar"
+        aria-label="Add a spend or money in"
+        onClick={() => setSheet({ kind: 'out' })}
+        whileTap={{ scale: 0.9 }}
+        initial={{ scale: 0, rotate: -180 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.2 }}
+      >
+        <PlusIcon size={30} strokeWidth={2.4} />
+      </motion.button>
 
+      <TabBar />
       <Toast toast={toast} onHide={hide} />
+
       <AnimatePresence>
-        {categoriesOpen && <CategoriesSheet onClose={() => setCategoriesOpen(false)} />}
-        {backupOpen && (
-          <BackupSheet
-            onClose={() => setBackupOpen(false)}
-            onImported={(m) => {
-              setBackupOpen(false);
+        {sheet && (
+          <EntrySheet
+            key={sheet.kind === 'out' ? (sheet.expense?.id ?? 'new-out') : (sheet.income?.id ?? 'new-in')}
+            target={sheet}
+            onClose={() => setSheet(null)}
+            onSaved={(m) => {
+              setSheet(null);
               show(m);
+            }}
+            onDeleted={(m, undo) => {
+              setSheet(null);
+              show(m, undo);
             }}
           />
         )}
@@ -117,36 +183,23 @@ export default function Home() {
   );
 }
 
-function TripCard({ trip, spent }: { trip: Trip; spent: number }) {
-  const status = tripStatus(trip);
-  return (
-    <Link to={`/trip/${trip.id}`} className="pass">
-      <div className="pass-main">
-        <div className="pass-name">{trip.name}</div>
-        <RouteLine from={trip.from} to={trip.to} mode={trip.mode} />
-        <div className="pass-meta">{formatRange(trip.startDate, trip.endDate)}</div>
-      </div>
-      <div className="pass-stub">
-        <span className={`stamp ${status}`}>{STATUS_LABEL[status]}</span>
-        <div>
-          <div className="stub-label">Spent</div>
-          <div className="stub-amount num">{formatINR(spent)}</div>
-          {trip.budget > 0 && <div className="stub-of">of {formatINR(trip.budget)}</div>}
-        </div>
-        <div style={{ height: 16 }} />
-      </div>
-    </Link>
-  );
+/** Keep the home list short: whole days until about `max` entries. */
+function limitDays<T extends { items: unknown[] }>(days: T[], max: number): T[] {
+  const out: T[] = [];
+  let n = 0;
+  for (const d of days) {
+    if (n >= max) break;
+    out.push(d);
+    n += d.items.length;
+  }
+  return out;
 }
 
-/** A quiet line under the links: phones can lose web-app data, so it helps to know how old your last backup is. */
-function BackupAge() {
-  // Worked out once per showing; it remounts each time the backup sheet closes.
-  const [text] = useState(() => {
-    const at = lastBackupAt();
-    if (!at) return 'Never backed up';
-    const days = Math.floor((Date.now() - at) / 86_400_000);
-    return days === 0 ? 'Backed up today' : days === 1 ? 'Last backup yesterday' : `Last backup ${days} days ago`;
-  });
-  return <div className="backup-age">{text}</div>;
+function GearIcon() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+    </svg>
+  );
 }

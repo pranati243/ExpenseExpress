@@ -1,5 +1,7 @@
 # ExpenseExpress
 
+Everyday expense tracker with trips built in.
+
 Trip expense tracker for INR: plan a trip with a budget and wallets (Cash, Card, UPI…), log every spend before, during and after the trip, and see what's left.
 
 Data lives only on the device that uses it (IndexedDB in the browser). There is no server and no account.
@@ -35,6 +37,14 @@ Each category can have optional **types** (e.g. Fuel, Train, Car rental inside T
 At the bottom of the trips screen there's a small **Backup & move data** link (next to **Categories**), with a note of when you last backed up.
 Export a backup file on one device, send it to the other (email, WhatsApp, Drive or iCloud), and import it there.
 "Add to this device" brings the file's trips over and keeps trips that only exist on the phone; "Replace everything" makes the device match the file.
+
+## Everyday tracker
+
+- First open asks your name, what's in your account now, and any money that comes in monthly (and on which day).
+- One account: cash, UPI and card are just how you paid. Home shows your balance and this month (payday to payday).
+- Log spends or money in with the coin button; monthly income is added on its day automatically, catching up if the app wasn't opened.
+- Calendar shows each day; Trips live in their own tab and stay out of the monthly figures.
+- Settings: name, balance correction, monthly income, when your month starts, categories, backup.
 
 ## Build phases
 

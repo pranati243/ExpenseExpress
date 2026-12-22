@@ -2,6 +2,11 @@ import { motion, MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import Home from './screens/Home';
+import Trips from './screens/Trips';
+import Calendar from './screens/Calendar';
+import Settings from './screens/Settings';
+import Onboarding from './screens/Onboarding';
+import RecurringRunner from './components/RecurringRunner';
 import TripForm from './screens/TripForm';
 import TripDashboard from './screens/TripDashboard';
 import Ledger from './screens/Ledger';
@@ -15,9 +20,14 @@ export default function App() {
       <HashRouter>
         <ScrollToTop />
         <UpdateBar />
+        <RecurringRunner />
         <ScreenFade>
           <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/welcome" element={<Onboarding />} />
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/trips" element={<Trips />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/trip/new" element={<TripForm />} />
           <Route path="/trip/:id" element={<TripDashboard />} />
           <Route path="/trip/:id/ledger" element={<Ledger />} />
