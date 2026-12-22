@@ -10,7 +10,7 @@ export async function renderToPng(node: HTMLElement, fileName: string): Promise<
   const pad = 18;
   const opts = {
     pixelRatio: 2,
-    backgroundColor: '#f4ecda',
+    backgroundColor: '#f1f1ee',
     cacheBust: true,
     filter: skipMarked,
     // A paper margin around the cards so the picture doesn't crop at the edges.

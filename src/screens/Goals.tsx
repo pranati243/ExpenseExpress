@@ -8,6 +8,7 @@ import { formatINR } from '../lib/money';
 import { useMoney } from '../lib/useMoney';
 import CoinShower from '../components/CoinShower';
 import JarSheet, { JarGlass } from '../components/JarSheet';
+import PageHead from '../components/PageHead';
 import TabBar from '../components/TabBar';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
@@ -34,10 +35,7 @@ export default function Goals() {
 
   return (
     <div className="app with-tabbar">
-      <header className="page-head">
-        <h1>Goals</h1>
-        <p>Set money aside for things you want. It stays in your account, just kept apart so you don't spend it by accident.</p>
-      </header>
+      <PageHead title="Goals" sticker="jars">Set money aside for things you want. It stays in your account, just kept apart so you don't spend it by accident.</PageHead>
 
       <div className="owe-card goals-summary">
         <div className="owe-half in">

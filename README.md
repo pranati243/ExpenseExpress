@@ -23,10 +23,23 @@ Open http://localhost:5173. To try it on a phone on the same Wi-Fi, open the "Ne
 
 Run `npm test` for the split and wrap-up maths tests.
 
-## Put it on your iPhone
+## Put it on your iPhone (free, no Mac)
 
 The app is published free on GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
-Open the Pages link in Safari → Share → **Add to Home Screen**. It then opens full-screen and works offline.
+
+1. On the iPhone, open **Safari** and go to https://pranati243.github.io/ExpenseExpress/
+2. Tap **Share**, then **Add to Home Screen**. If there's an **Open as Web App** switch, leave it on. Tap **Add**.
+3. Open it from the new icon and set it up there. It runs full-screen and works offline.
+
+Good to know:
+
+- The Home Screen app keeps its own data, separate from the Safari tab. Set up in the installed app, or move data in with a backup file.
+- Deleting the icon deletes its data. Export a backup now and then (Settings, Backup).
+- New versions arrive on their own. The icon picture is the exception: iOS keeps the old one until you remove and re-add the app, so export a backup first.
+
+### Why not React Native?
+
+It would mean rewriting every screen and the storage layer, and the free ways to run it on an iPhone are worse: Expo Go is a development tool that opens the project inside Expo's own app, and apps signed with a free Apple ID stop opening after 7 days until they're signed again. A normal install needs Apple's paid developer programme.
 
 ## Categories and types
 
@@ -67,4 +80,6 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 - `src/lib/`: money (paise integers), dates, categories, trip maths, split maths (`split.ts`, tested) and IOU writes (`ledger.ts`)
 - `src/screens/`: Home (boarding passes), TripForm, TripDashboard (logbook), Ledger (IOUs), Wrapup
 - `src/components/charts.tsx`: hand-built SVG charts; colors in `src/lib/chartColors.ts` were checked for colour-blind safety
+- `src/components/objects.tsx`: the small solid drawings for spends, money in, wallets, travel and the tab bar; tinted by category colour
+- `src/components/Sticker.tsx`, `PageHead.tsx`: the die-cut objects and big titles on the main tabs. Colours and type are variables at the top of `src/styles.css`
 - `src/components/`: expense sheet, icons (hand-drawn SVG, no emoji), animations

@@ -13,7 +13,7 @@ export default function CoinCheck({ checked, onToggle, label }: { checked: boole
         <span className="face front" />
         <span className="face back">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <path d="M6 12.5l4 4 8-9" fill="none" stroke="#7a5610" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M6 12.5l4 4 8-9" fill="none" stroke="#141413" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
       </motion.span>

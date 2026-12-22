@@ -7,6 +7,7 @@ import { initials } from '../lib/people';
 import { useProfile } from '../lib/useProfile';
 import AddBuddy from '../components/AddBuddy';
 import LedgerView from '../components/LedgerView';
+import PageHead from '../components/PageHead';
 import TabBar from '../components/TabBar';
 import { CloseIcon, PlusIcon } from '../components/icons';
 
@@ -35,10 +36,7 @@ export default function Friends() {
 
   const header = (
     <>
-      <header className="page-head">
-        <h1>Friends</h1>
-        <p>Who owes you and who you owe, outside trips. Split an everyday bill from the coin button on Home, or add an IOU here.</p>
-      </header>
+      <PageHead title="Friends" sticker="chai">Who owes you and who you owe, outside trips. Split an everyday bill from the coin button on Home, or add an IOU here.</PageHead>
 
       <section className="friends-card">
         <div className="friends-head">

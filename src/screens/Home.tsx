@@ -18,6 +18,7 @@ import { useProfile } from '../lib/useProfile';
 import AnimatedAmount from '../components/AnimatedAmount';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
+import Sticker from '../components/Sticker';
 import TabBar from '../components/TabBar';
 import CoinDrop from '../components/CoinDrop';
 import Toast from '../components/Toast';
@@ -129,11 +130,11 @@ export default function Home() {
         </Link>
       </header>
 
-      <motion.section className="hero balance-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.section className="hero balance-card" style={{ '--chars': formatINR(data.balance).length } as React.CSSProperties} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <div className="hero-top">
           <span>In your account</span>
-          <Coin size={28} />
         </div>
+        <Sticker name="coins" height={108} />
         <AnimatedAmount value={data.balance} className={`balance-big ${data.balance < 0 ? 'neg' : ''}`} />
         {inJars > 0 && (
           <Link to="/goals" className="free-line">

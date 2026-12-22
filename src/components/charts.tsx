@@ -1,5 +1,5 @@
 // Hand-built SVG/HTML charts for the wrap-up. Colors were checked with the dataviz palette
-// validator against the card surface (#fffaf0): the three phase colors pass CVD and
+// validator against the card surface (#ffffff): the three phase colors pass CVD and
 // normal-vision separation; gold sits under 3:1, so its figures are always printed beside it.
 
 import { AnimatePresence, motion } from 'motion/react';

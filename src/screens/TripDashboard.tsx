@@ -258,7 +258,7 @@ function Hero({ trip, stats }: { trip: Trip; stats: TripStats }) {
               transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
             >
               <motion.div animate={{ y: [0, -2, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
-                <TravelIcon mode={trip.mode} size={26} style={{ color: over ? '#f0a08e' : '#fff' }} />
+                <TravelIcon mode={trip.mode} size={26} style={{ color: over ? '#ffc4b8' : '#fff' }} />
               </motion.div>
             </motion.div>
           </div>

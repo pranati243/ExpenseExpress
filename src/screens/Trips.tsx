@@ -8,6 +8,7 @@ import { formatINR } from '../lib/money';
 import RouteLine from '../components/RouteLine';
 import { PlusIcon } from '../components/icons';
 import EmptySuitcase from '../components/EmptySuitcase';
+import PageHead from '../components/PageHead';
 import TabBar from '../components/TabBar';
 
 const STATUS_LABEL: Record<TripStatus, string> = {
@@ -37,10 +38,7 @@ export default function Trips() {
 
   return (
     <div className="app">
-      <header className="page-head">
-        <h1>Trips</h1>
-        <p>Boarding passes for every journey. Trip spends come out of your balance but stay out of your monthly limit.</p>
-      </header>
+      <PageHead title="Trips" sticker="suitcase">Boarding passes for every journey. Trip spends come out of your balance but stay out of your monthly limit.</PageHead>
 
       {trips === undefined ? null : trips.length === 0 ? (
         <motion.div className="empty" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
@@ -57,6 +55,7 @@ export default function Trips() {
           {sorted.map((t, i) => (
             <motion.div
               key={t.id}
+              className="motion-pass"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.06, type: 'spring', stiffness: 260, damping: 24 }}
