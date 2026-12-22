@@ -75,6 +75,8 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
   );
   const [people, setPeople] = useState<Person[]>(existing?.people ?? []);
   const [mode, setMode] = useState<TravelMode>(existing?.mode ?? 'plane');
+  const [fundJarId, setFundJarId] = useState<string>(existing?.fundJarId ?? '');
+  const piggies = useLiveQuery(() => db.jars.where('kind').equals('piggy').filter((j) => !j.doneAt).toArray(), []) ?? [];
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -107,6 +109,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
       wallets: wallets.map((w) => ({ id: w.id, name: w.name.trim(), kind: w.kind, starting: parseINR(w.starting) ?? 0 })),
       people: people.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name),
       mode,
+      fundJarId: fundJarId || undefined,
       createdAt: existing?.createdAt ?? Date.now(),
     };
     await db.trips.put(trip);
@@ -156,6 +159,23 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
             ))}
           </div>
         </div>
+
+        {piggies.length > 0 && (
+          <label className="field">
+            <span>Pay for it from savings (optional)</span>
+            <select className="input" value={fundJarId} onChange={(e) => setFundJarId(e.target.value)}>
+              <option value="">No, from my free money</option>
+              {piggies.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.name} piggy bank
+                </option>
+              ))}
+            </select>
+            <span className="hint" style={{ textTransform: 'none', letterSpacing: 0, fontFamily: 'var(--font-body)', fontSize: 13 }}>
+              Trip spends use up that piggy bank first, so they don't eat into your free money.
+            </span>
+          </label>
+        )}
 
         <div className="row-2">
           <label className="field">

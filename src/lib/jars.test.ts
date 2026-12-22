@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Jar, JarMove } from '../db';
-import { jarBalances, perMonthToReach, stillNeeded, suggestSplit, totalInJars } from './jars';
+import { availableBalances, jarBalances, perMonthToReach, stillNeeded, suggestSplit, totalInJars, tripUseByJar } from './jars';
+import type { Expense, Trip } from '../db';
 
 const R = (r: number) => r * 100;
 const jar = (id: string, kind: Jar['kind'], target?: number, extra: Partial<Jar> = {}): Jar => ({ id, kind, name: id, target: target === undefined ? undefined : R(target), icon: 'gift', createdAt: id.charCodeAt(0), ...extra });
@@ -56,5 +57,26 @@ describe('suggestSplit', () => {
 
   it('suggests nothing when nothing was saved', () => {
     expect(suggestSplit(-500, jars, new Map(), '2026-12-22').size).toBe(0);
+  });
+});
+
+describe('trips paid from a jar', () => {
+  const trips = [{ id: 'goa', fundJarId: 'piggy' } as Trip, { id: 'other' } as Trip];
+  const expenses = [
+    { id: '1', tripId: 'goa', amount: R(400), paid: R(1200), category: 'food', date: '2026-12-15', note: '', createdAt: 1 },
+    { id: '2', tripId: 'goa', amount: R(3000), category: 'stay', date: '2026-12-15', note: '', createdAt: 1 },
+    { id: '3', tripId: 'other', amount: R(999), category: 'stay', date: '2026-12-15', note: '', createdAt: 1 },
+    { id: '4', amount: R(50), category: 'food', date: '2026-12-15', note: '', createdAt: 1 },
+  ] as Expense[];
+
+  it('uses up the jar by what actually left the account for that trip', () => {
+    const used = tripUseByJar(trips, expenses);
+    expect(used.get('piggy')).toBe(R(4200));
+    const left = availableBalances(new Map([['piggy', R(5000)]]), used);
+    expect(left.get('piggy')).toBe(R(800));
+  });
+
+  it('never goes below zero once the trip costs more than was saved', () => {
+    expect(availableBalances(new Map([['piggy', R(3000)]]), tripUseByJar(trips, expenses)).get('piggy')).toBe(0);
   });
 });

@@ -32,6 +32,8 @@ export interface Trip {
   people: Person[];
   /** How you're getting there; only changes the icon. Older trips have none and show a plane. */
   mode?: TravelMode;
+  /** A piggy bank paying for this trip: trip spends use up its money before your free money. */
+  fundJarId?: string;
   createdAt: number;
 }
 

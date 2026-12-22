@@ -9,7 +9,7 @@ import { formatINR } from '../lib/money';
 import { groupItemsByDay, itemId, type MoneyItem } from '../lib/moneyItems';
 import { formatPeriod, inPeriod, periodOf, shiftPeriod } from '../lib/periods';
 import { safeToSpend } from '../lib/monthly';
-import { jarBalances, totalInJars } from '../lib/jars';
+import { availableBalances, jarBalances, totalInJars, tripUseByJar } from '../lib/jars';
 import LimitCard from '../components/LimitCard';
 import PlanSheet from '../components/PlanSheet';
 import { dueBetween } from '../lib/recurring';
@@ -19,9 +19,11 @@ import AnimatedAmount from '../components/AnimatedAmount';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
 import TabBar from '../components/TabBar';
+import CoinDrop from '../components/CoinDrop';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
-import { Coin, PlusIcon } from '../components/icons';
+import { Coin, PlusIcon, TravelIcon } from '../components/icons';
+import { lastBackupAt } from '../lib/prefs';
 
 function greeting(now: Date): string {
   const h = now.getHours();
@@ -35,16 +37,24 @@ export default function Home() {
   const incomes = useLiveQuery(() => db.incomes.toArray(), []);
   const ious = useLiveQuery(() => db.ious.toArray(), []);
   const rules = useLiveQuery(() => db.recurring.toArray(), []);
+  const trips = useLiveQuery(() => db.trips.toArray(), []);
   const inJars = useLiveQuery(async () => {
-    const [jars, moves] = await Promise.all([db.jars.toArray(), db.jarMoves.toArray()]);
-    return totalInJars(jars, jarBalances(moves));
+    const [jars, moves, trips, exps] = await Promise.all([db.jars.toArray(), db.jarMoves.toArray(), db.trips.toArray(), db.expenses.toArray()]);
+    return totalInJars(jars, availableBalances(jarBalances(moves), tripUseByJar(trips, exps)));
   }, []) ?? 0;
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
   const { toast, show, hide } = useToast();
+  const [drops, setDrops] = useState<{ key: number; x: number; y: number }[]>([]);
+  /** Drop a coin into the add button after logging something new. */
+  const dropCoin = () => {
+    const r = document.querySelector('.fab')?.getBoundingClientRect();
+    if (r) setDrops((d) => [...d, { key: Date.now(), x: r.left + r.width / 2, y: r.top + r.height / 2 }]);
+  };
   // The time of day for the greeting, read once when the screen opens.
   const [now] = useState(() => new Date());
+  const [backupAt] = useState(() => lastBackupAt());
 
   const today = todayISO();
   const data = useMemo(() => {
@@ -82,6 +92,16 @@ export default function Home() {
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.r.kind === 'in' ? -1 : 1))
     .slice(0, 4);
   const autopayCount = (rules ?? []).filter((r) => r.kind === 'out').length;
+
+  // The trip you're on, or the next one within a month.
+  const tripNow = (trips ?? [])
+    .filter((t) => t.endDate >= today && daysBetween(today, t.startDate) <= 30)
+    .sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0];
+  const tripSpent = tripNow ? (expenses ?? []).filter((e) => e.tripId === tripNow.id).reduce((s, e) => s + e.amount, 0) : 0;
+
+  // Phones can lose web-app data, so nudge for a backup once there's something worth keeping.
+  const backupDays = backupAt ? Math.floor((now.getTime() - backupAt) / 86_400_000) : null;
+  const nudgeBackup = data.count + (trips?.length ?? 0) >= 5 && (backupDays === null || backupDays >= 14);
 
   const shownDays = limitDays(data.days, 12);
 
@@ -140,6 +160,23 @@ export default function Home() {
         </Link>
       )}
 
+      {tripNow && (
+        <Link to={`/trip/${tripNow.id}`} className="trip-now">
+          <span className="trip-now-icon">
+            <TravelIcon mode={tripNow.mode} size={22} />
+          </span>
+          <span className="trip-now-main">
+            <b>{tripNow.startDate <= today ? `On trip: ${tripNow.name}` : tripNow.name}</b>
+            <small>
+              {tripNow.startDate <= today
+                ? `Day ${daysBetween(tripNow.startDate, today) + 1} of ${daysBetween(tripNow.startDate, tripNow.endDate) + 1} · ${formatINR(tripSpent)} spent`
+                : `Starts in ${daysBetween(today, tripNow.startDate)} day${daysBetween(today, tripNow.startDate) === 1 ? '' : 's'} · ${formatINR(tripSpent)} spent before`}
+            </small>
+          </span>
+          <span className="landed-go">Open</span>
+        </Link>
+      )}
+
       <LimitCard s={data.limit} onSetLimit={() => setPlanOpen(true)} />
 
       <section className="coming-up">
@@ -164,6 +201,13 @@ export default function Home() {
           ))
         )}
       </section>
+
+      {nudgeBackup && (
+        <Link to="/settings" className="backup-nudge">
+          {backupDays === null ? 'You haven’t backed up yet.' : `Last backup ${backupDays} days ago.`} Save a copy so nothing's lost if your phone clears the app.
+          <b>Back up</b>
+        </Link>
+      )}
 
       <div className="section-label">Recent</div>
       {data.count === 0 ? (
@@ -214,6 +258,9 @@ export default function Home() {
       </motion.button>
 
       <TabBar />
+      {drops.map((d) => (
+        <CoinDrop key={d.key} x={d.x} y={d.y} onDone={() => setDrops((all) => all.filter((x) => x.key !== d.key))} />
+      ))}
       <Toast toast={toast} onHide={hide} />
 
       <AnimatePresence>
@@ -232,9 +279,10 @@ export default function Home() {
             key={sheet.kind === 'out' ? (sheet.expense?.id ?? 'new-out') : (sheet.income?.id ?? 'new-in')}
             target={sheet}
             onClose={() => setSheet(null)}
-            onSaved={(m) => {
+            onSaved={(m, isNew) => {
               setSheet(null);
               show(m);
+              if (isNew) dropCoin();
             }}
             onDeleted={(m, undo) => {
               setSheet(null);

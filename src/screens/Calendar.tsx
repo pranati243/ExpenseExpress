@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { db, type Recurring, type Trip } from '../db';
 import { dueBetween } from '../lib/recurring';
 import { summarise } from '../lib/balance';
-import { formatDay, todayISO, toISO } from '../lib/dates';
+import { daysBetween, formatDay, todayISO, toISO } from '../lib/dates';
 import { formatINR, formatINRShort } from '../lib/money';
 import { itemCreated, itemId, type MoneyItem } from '../lib/moneyItems';
 import { useCategories } from '../lib/useCategories';
@@ -13,9 +13,10 @@ import { useProfile } from '../lib/useProfile';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
 import TabBar from '../components/TabBar';
+import CoinDrop from '../components/CoinDrop';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
-import { BackIcon, PlusIcon } from '../components/icons';
+import { BackIcon, PlusIcon, TravelIcon } from '../components/icons';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -42,6 +43,12 @@ export default function Calendar() {
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const { toast, show, hide } = useToast();
+  const [drops, setDrops] = useState<{ key: number; x: number; y: number }[]>([]);
+  /** Drop a coin into the add button after logging something new. */
+  const dropCoin = () => {
+    const r = document.querySelector('.fab')?.getBoundingClientRect();
+    if (r) setDrops((d) => [...d, { key: Date.now(), x: r.left + r.width / 2, y: r.top + r.height / 2 }]);
+  };
 
   const view = useMemo(() => {
     if (!expenses || !incomes) return null;
@@ -87,6 +94,8 @@ export default function Calendar() {
   if (!profile || !view || !trips) return <div className="app" />;
 
   const tripById = new Map<string, Trip>(trips.map((t) => [t.id, t]));
+  const tripOn = (date: string) => trips.find((t) => date >= t.startDate && date <= t.endDate);
+  const selectedTrip = tripOn(selected);
   const title = new Date(month.y, month.m, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
   const step = (by: number) =>
     setMonth(({ y, m }) => {
@@ -144,7 +153,7 @@ export default function Calendar() {
               role="gridcell"
               aria-selected={selected === c.date}
               aria-label={`${formatDay(c.date)}: spent ${formatINR(c.spent)}${c.moneyIn ? `, money in ${formatINR(c.moneyIn)}` : ''}${c.trips ? `, trips ${formatINR(c.trips)}` : ''}`}
-              className={`cal-cell ${c.date === today ? 'today' : ''} ${selected === c.date ? 'sel' : ''} ${c.date > today ? 'future' : ''}`}
+              className={`cal-cell ${c.date === today ? 'today' : ''} ${selected === c.date ? 'sel' : ''} ${c.date > today ? 'future' : ''} ${tripOn(c.date) ? 'in-trip' : ''}`}
               onClick={() => setSelected(c.date)}
             >
               {c.spent > 0 && <span className="cal-heat" style={{ opacity: 0.12 + heat * 0.4 }} />}
@@ -170,10 +179,25 @@ export default function Calendar() {
         <span>
           <i className="dot due" /> autopay due
         </span>
+        <span>
+          <i className="trip-bar" /> trip days
+        </span>
         <span>darker = spent more</span>
       </div>
 
       <div className="section-label">{selected === today ? 'Today' : formatDay(selected)}</div>
+      {selectedTrip && (
+        <Link to={`/trip/${selectedTrip.id}`} className="trip-now" style={{ marginTop: 0, marginBottom: 10 }}>
+          <span className="trip-now-icon">
+            <TravelIcon mode={selectedTrip.mode} size={20} />
+          </span>
+          <span className="trip-now-main">
+            <b>{selectedTrip.name}</b>
+            <small>Day {daysBetween(selectedTrip.startDate, selected) + 1} of the trip</small>
+          </span>
+          <span className="landed-go">Open</span>
+        </Link>
+      )}
       {(view.due.get(selected) ?? []).length > 0 && (
         <div className="coming-up" style={{ marginTop: 0, marginBottom: 10 }}>
           <div className="coming-head">
@@ -220,6 +244,9 @@ export default function Calendar() {
       </motion.button>
 
       <TabBar />
+      {drops.map((d) => (
+        <CoinDrop key={d.key} x={d.x} y={d.y} onDone={() => setDrops((all) => all.filter((x) => x.key !== d.key))} />
+      ))}
       <Toast toast={toast} onHide={hide} />
       <AnimatePresence>
         {sheet && (
@@ -228,9 +255,10 @@ export default function Calendar() {
             target={sheet}
             defaultDate={selected}
             onClose={() => setSheet(null)}
-            onSaved={(m) => {
+            onSaved={(m, isNew) => {
               setSheet(null);
               show(m);
+              if (isNew) dropCoin();
             }}
             onDeleted={(m, undo) => {
               setSheet(null);

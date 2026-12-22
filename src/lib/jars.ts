@@ -1,12 +1,30 @@
 // Jars: wishlist items and piggy banks. Their money stays in your one account, just set aside.
 
-import type { Jar, JarMove } from '../db';
+import type { Expense, Jar, JarMove, Trip } from '../db';
 import { daysBetween, fromISO } from './dates';
 
 export function jarBalances(moves: JarMove[]): Map<string, number> {
   const m = new Map<string, number>();
   for (const mv of moves) m.set(mv.jarId, (m.get(mv.jarId) ?? 0) + mv.amount);
   return m;
+}
+
+/** How much of each jar has been used up by trips it pays for. */
+export function tripUseByJar(trips: Trip[], expenses: Expense[]): Map<string, number> {
+  const jarOfTrip = new Map(trips.filter((t) => t.fundJarId).map((t) => [t.id, t.fundJarId!]));
+  const used = new Map<string, number>();
+  for (const e of expenses) {
+    const jarId = e.tripId ? jarOfTrip.get(e.tripId) : undefined;
+    if (jarId) used.set(jarId, (used.get(jarId) ?? 0) + (e.paid ?? e.amount));
+  }
+  return used;
+}
+
+/** What's still in each jar after trips have drawn from it (never below zero). */
+export function availableBalances(balances: Map<string, number>, tripUse: Map<string, number>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [id, b] of balances) out.set(id, Math.max(0, b - (tripUse.get(id) ?? 0)));
+  return out;
 }
 
 /** Total set aside in jars that are still open. */

@@ -3997,6 +3997,86 @@ textarea.input {
   font-size: 14px;
 }
 
+.funds-trip {
+  color: var(--gold-ink) !important;
+}
+
+.trip-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+  border: 1px solid #e6cf8f;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.trip-now-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--gold);
+}
+
+.trip-now-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.trip-now-main small {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.trip-now .landed-go {
+  color: var(--gold-ink);
+}
+
+.backup-nudge {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--line-strong);
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.backup-nudge b {
+  display: block;
+  margin-top: 2px;
+  color: var(--teal);
+}
+
+.cal-cell.in-trip::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+
+.trip-bar {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

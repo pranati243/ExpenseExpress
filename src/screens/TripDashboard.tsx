@@ -13,6 +13,8 @@ import ExpenseSheet from '../components/ExpenseSheet';
 import RouteLine from '../components/RouteLine';
 import { CategoryIcon, Coin, PlusIcon, TravelIcon, WalletIcon } from '../components/icons';
 import TripHeader from '../components/TripHeader';
+import CoinDrop from '../components/CoinDrop';
+import { useMoney } from '../lib/useMoney';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
 import { isSettled, restoreDeleted } from '../lib/ledger';
@@ -197,6 +199,8 @@ export default function TripDashboard() {
 }
 
 function Hero({ trip, stats }: { trip: Trip; stats: TripStats }) {
+  const money = useMoney();
+  const fundJar = trip.fundJarId && money.ready ? money.jars.find((j) => j.id === trip.fundJarId) : undefined;
   const status = tripStatus(trip);
   const length = tripLength(trip);
   const today = todayISO();
@@ -263,6 +267,12 @@ function Hero({ trip, stats }: { trip: Trip; stats: TripStats }) {
             <span>{stats.startingTotal > 0 ? `Carrying ${formatINR(stats.startingTotal)}` : 'Budget'}</span>
           </div>
         </>
+      )}
+
+      {fundJar && money.ready && (
+        <Link to="/goals" className="free-line" style={{ display: 'block', marginTop: 12 }}>
+          Paid from your <b>{fundJar.name}</b> piggy bank · {formatINR(money.balances.get(fundJar.id) ?? 0)} left in it
+        </Link>
       )}
 
       {(stats.youOwe > 0 || stats.owedToYou > 0) && (
@@ -335,23 +345,4 @@ function dayTag(trip: Trip, date: string): string {
   if (date < trip.startDate) return 'Pre-trip';
   if (date > trip.endDate) return 'Post-trip';
   return `Day ${daysBetween(trip.startDate, date) + 1}`;
-}
-
-/** A rupee coin that falls from the top of the screen and lands in the add button. */
-function CoinDrop({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
-  const endX = x - 22;
-  const endY = y - 22;
-  const startX = window.innerWidth / 2 - 22;
-
-  return (
-    <motion.div
-      className="coin-drop"
-      initial={{ x: startX, y: -60, rotateY: 0, scale: 1.3 }}
-      animate={{ x: [startX, (startX + endX) / 2, endX], y: [-60, endY * 0.45, endY], rotateY: 720, scale: [1.3, 1.1, 0.5], opacity: [1, 1, 0] }}
-      transition={{ duration: 0.85, ease: 'easeIn', times: [0, 0.5, 1] }}
-      onAnimationComplete={onDone}
-    >
-      <Coin size={44} />
-    </motion.div>
-  );
 }

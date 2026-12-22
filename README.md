@@ -46,7 +46,8 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 - Autopays (Home → Coming up → Autopays): name, amount, day, category; paid on their day, with skip-one, pause, and an optional end date. Home lists what's due in the next two weeks; the Calendar marks scheduled days.
 - Monthly plan (Settings or Home): a spending limit for everyday spending. Home shows what's safe to spend after autopays still due, and per day. The monthly wrap-up (Home → Month wrap-up, or Calendar) shows in vs out, saved, limit result, categories with types, day by day, income, trips, top spends, and can be shared as an image.
 - Goals tab: wishlist items (fill them up, then Buy it) and piggy banks (optional goal and date, with a per-month pace). Money in jars stays in your account but is set aside; Home shows Free to spend. Jar purchases stay out of monthly spending. Each closed month's wrap-up suggests how to split what you saved into jars.
-- Calendar shows each day; Trips live in their own tab and stay out of the monthly figures.
+- A trip can be paid from a piggy bank: its spends use up that jar before your free money. Home shows the trip you're on (or the next one within a month) and nudges for a backup after two weeks.
+- Calendar shows each day (trip days underlined in gold); Trips live in their own tab and stay out of the monthly figures.
 - Settings: name, balance correction, monthly income, when your month starts, categories, backup.
 
 ## Build phases

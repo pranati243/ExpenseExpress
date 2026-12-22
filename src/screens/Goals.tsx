@@ -100,6 +100,8 @@ export default function Goals() {
             const b = bal(j);
             const pct = j.target ? Math.min(100, (b / j.target) * 100) : null;
             const pace = perMonthToReach(j, b, todayISO());
+            const fundedTrips = m.trips.filter((t) => t.fundJarId === j.id);
+            const used = m.tripUse.get(j.id) ?? 0;
             return (
               <button key={j.id} type="button" className="piggy-row" onClick={() => setSheet({ jar: j })}>
                 <JarGlass pct={pct ?? (b > 0 ? 35 : 0)} icon={j.icon} size={46} />
@@ -110,6 +112,12 @@ export default function Goals() {
                     {j.targetDate ? ` · by ${monthsLabel(j.targetDate)}` : ''}
                     {pace ? ` · ${formatINR(pace)}/month` : ''}
                   </small>
+                  {fundedTrips.length > 0 && (
+                    <small className="funds-trip">
+                      Paying for {fundedTrips.map((t) => t.name).join(', ')}
+                      {used ? ` · ${formatINR(used)} spent` : ''}
+                    </small>
+                  )}
                   {pct !== null && (
                     <span className="meter thin">
                       <span style={{ width: `${pct}%` }} />
