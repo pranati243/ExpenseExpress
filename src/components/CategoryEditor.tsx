@@ -2,23 +2,31 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import { CUSTOM_COLORS, ICON_CHOICES, type Category, type IconName } from '../lib/categories';
 import { ICON_LABEL } from '../lib/iconLabels';
-import { addCategory, categoryUsage, deleteCategory, updateCategory } from '../lib/categoryStore';
+import { addCategory, categoryUsage, removeCategory, resetBuiltin, updateCategory } from '../lib/categoryStore';
 import { CategoryIcon } from './icons';
 
 
-/** Make a new category, or edit/delete one you made. */
+/** Make a new category, or rename / recolour / re-icon / remove any category, built-in ones included. */
 export default function CategoryEditor({
   category,
   taken,
+  moveTargets = [],
   onDone,
   onCancel,
 }: {
   category?: Category;
   /** Labels already in use, to avoid two categories with the same name. */
   taken: string[];
+  /** Where entries can go when this category is removed. */
+  moveTargets?: Category[];
   onDone: (id: string | null) => void;
   onCancel: () => void;
 }) {
+  const isBuiltin = Boolean(category && !category.custom);
+  // Keep a built-in's own icon and colour on offer alongside the usual choices.
+  const iconChoices: IconName[] = category && !(ICON_CHOICES as readonly string[]).includes(category.icon) ? [category.icon, ...ICON_CHOICES] : [...ICON_CHOICES];
+  const colorChoices = category && !CUSTOM_COLORS.includes(category.color) ? [category.color, ...CUSTOM_COLORS] : CUSTOM_COLORS;
+  const [moveTo, setMoveTo] = useState('misc');
   const [label, setLabel] = useState(category?.label ?? '');
   const [icon, setIcon] = useState<IconName>(category?.icon ?? 'gift');
   const [color, setColor] = useState(category?.color ?? CUSTOM_COLORS[0]);
@@ -46,7 +54,7 @@ export default function CategoryEditor({
 
   async function confirmDelete() {
     if (!category) return;
-    await deleteCategory(category.id);
+    await removeCategory(category.id, moveTo);
     onDone(null);
   }
 
@@ -72,13 +80,13 @@ export default function CategoryEditor({
         </div>
 
         <div className="icon-picks" role="radiogroup" aria-label="Icon">
-          {ICON_CHOICES.map((name) => (
+          {iconChoices.map((name) => (
             <button
               type="button"
               key={name}
               role="radio"
               aria-checked={icon === name}
-              aria-label={ICON_LABEL[name]}
+              aria-label={(ICON_LABEL as Record<string, string>)[name] ?? `${category?.label} icon`}
               className="icon-pick"
               onClick={() => setIcon(name)}
             >
@@ -88,7 +96,7 @@ export default function CategoryEditor({
         </div>
 
         <div className="swatches" role="radiogroup" aria-label="Colour">
-          {CUSTOM_COLORS.map((c) => (
+          {colorChoices.map((c) => (
             <button
               type="button"
               key={c}
@@ -107,23 +115,51 @@ export default function CategoryEditor({
         {deleting !== null ? (
           <div className="confirm">
             <p>
-              Delete "{category?.label}"?
-              {deleting > 0 ? ` ${deleting} ${deleting === 1 ? 'entry moves' : 'entries move'} to Misc.` : ''}
+              Remove "{category?.label}"?{' '}
+              {isBuiltin ? 'You can bring it back later from the bottom of this list.' : 'Its types are deleted too.'}
             </p>
+            {deleting > 0 && (
+              <label className="field">
+                <span>
+                  Move its {deleting} {deleting === 1 ? 'entry' : 'entries'} to
+                </span>
+                <select className="input" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+                  {moveTargets
+                    .filter((c) => c.id !== category?.id)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             <div className="row">
               <button type="button" className="btn ghost" onClick={() => setDeleting(null)}>
                 Keep
               </button>
               <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={confirmDelete}>
-                Delete
+                Remove
               </button>
             </div>
           </div>
         ) : (
           <div className="cat-editor-actions">
-            {category && (
+            {category && category.id !== 'misc' && (
               <button type="button" className="link-btn danger-link" onClick={askDelete}>
-                Delete
+                Remove
+              </button>
+            )}
+            {isBuiltin && category?.edited && (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={async () => {
+                  await resetBuiltin(category.id);
+                  onDone(category.id);
+                }}
+              >
+                Reset
               </button>
             )}
             <span style={{ flex: 1 }} />

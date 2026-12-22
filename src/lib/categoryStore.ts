@@ -1,5 +1,5 @@
 import { db, newId, type StoredCategory } from '../db';
-import { DEFAULT_SUBTYPES, type IconName } from './categories';
+import { CATEGORIES, DEFAULT_SUBTYPES, type IconName } from './categories';
 
 export async function addCategory(input: { label: string; color: string; icon: IconName }): Promise<string> {
   const id = `c-${newId()}`;
@@ -8,25 +8,68 @@ export async function addCategory(input: { label: string; color: string; icon: I
 }
 
 export async function updateCategory(id: string, patch: Partial<Pick<StoredCategory, 'label' | 'color' | 'icon'>>): Promise<void> {
-  await db.categories.update(id, { ...patch, ...(patch.label !== undefined ? { label: patch.label.trim() } : {}) });
+  const fields = { ...patch, ...(patch.label !== undefined ? { label: patch.label.trim() } : {}) };
+  const builtin = CATEGORIES.find((c) => c.id === id);
+  if (builtin) {
+    // Built-ins live in code; your changes are stored as a row with the same id.
+    const current = (await db.categories.get(id)) ?? { id, label: builtin.label, color: builtin.color, icon: builtin.icon, createdAt: 0 };
+    await db.categories.put({ ...current, ...fields });
+  } else {
+    await db.categories.update(id, fields);
+  }
 }
 
-/** How many spends and IOUs are filed under a category. */
+/** Puts a built-in back to its original name, colour and icon. */
+export async function resetBuiltin(id: string): Promise<void> {
+  const row = await db.categories.get(id);
+  if (!row) return;
+  if (row.hidden) {
+    const b = CATEGORIES.find((c) => c.id === id)!;
+    await db.categories.put({ ...row, label: b.label, color: b.color, icon: b.icon });
+  } else {
+    await db.categories.delete(id);
+  }
+}
+
+/** Brings back a built-in you removed. */
+export async function restoreBuiltin(id: string): Promise<void> {
+  await db.categories.update(id, { hidden: false });
+}
+
+/** How many spends, IOUs and autopays are filed under a category. */
 export async function categoryUsage(id: string): Promise<number> {
-  const [e, i] = await Promise.all([db.expenses.where('category').equals(id).count(), db.ious.where('category').equals(id).count()]);
-  return e + i;
+  const [e, i, r] = await Promise.all([
+    db.expenses.where('category').equals(id).count(),
+    db.ious.where('category').equals(id).count(),
+    db.recurring.filter((x) => x.category === id).count(),
+  ]);
+  return e + i + r;
 }
 
-/** Deletes one of your categories and its types; anything filed under it moves to Misc. */
-export async function deleteCategory(id: string): Promise<void> {
-  await db.transaction('rw', [db.categories, db.expenses, db.ious, db.subtypes], async () => {
+/**
+ * Removes a category. Everything filed under it (spends, IOUs, autopays) moves to `moveTo`.
+ * Your own categories are deleted with their types; a built-in is hidden and can be brought back.
+ */
+export async function removeCategory(id: string, moveTo: string = 'misc'): Promise<void> {
+  if (id === 'misc') return;
+  await db.transaction('rw', [db.categories, db.expenses, db.ious, db.subtypes, db.recurring], async () => {
     await db.expenses.where('category').equals(id).modify((e) => {
-      e.category = 'misc';
+      e.category = moveTo;
       delete e.subtypeId;
     });
-    await db.ious.where('category').equals(id).modify({ category: 'misc' });
-    await db.subtypes.where('categoryId').equals(id).delete();
-    await db.categories.delete(id);
+    await db.ious.where('category').equals(id).modify({ category: moveTo });
+    await db.recurring.filter((r) => r.category === id).modify((r) => {
+      r.category = moveTo;
+      delete r.subtypeId;
+    });
+    const builtin = CATEGORIES.find((c) => c.id === id);
+    if (builtin) {
+      const current = (await db.categories.get(id)) ?? { id, label: builtin.label, color: builtin.color, icon: builtin.icon, createdAt: 0 };
+      await db.categories.put({ ...current, hidden: true });
+    } else {
+      await db.subtypes.where('categoryId').equals(id).delete();
+      await db.categories.delete(id);
+    }
   });
 }
 

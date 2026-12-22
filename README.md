@@ -30,6 +30,9 @@ Open the Pages link in Safari → Share → **Add to Home Screen**. It then open
 
 ## Categories and types
 
+Every category can be renamed, recoloured or given a new icon, built-in ones included (Reset puts a built-in back). Any category except Misc can be removed: its spends, IOUs and autopays move to a category you pick, and removed built-ins can be brought back.
+
+
 Each category can have optional **types** (e.g. Fuel, Train, Car rental inside Transport). Transport starts with nine you can rename or delete; add your own from the "Add type" chip when logging, or from **Categories** at the bottom of the trips screen. The Wrap-up breaks each category down by type.
 
 ## Moving data between laptop and phone

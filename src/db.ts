@@ -214,12 +214,14 @@ export interface Iou {
   createdAt: number;
 }
 
-/** A category you made yourself. Built-in ones live in code, not here. */
+/** A category you made, or your changes to a built-in one (same id as the built-in). */
 export interface StoredCategory {
   id: string;
   label: string;
   color: string;
   icon: IconName;
+  /** Removed from the pickers. A row with a built-in id stores your changes to that built-in. */
+  hidden?: boolean;
   createdAt: number;
 }
 

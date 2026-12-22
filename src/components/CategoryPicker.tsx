@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CategoryId } from '../lib/categories';
 import { useCategories } from '../lib/useCategories';
 import CategoryEditor from './CategoryEditor';
@@ -7,8 +7,14 @@ import { CategoryIcon, PlusIcon } from './icons';
 
 /** The category grid used by the expense and IOU sheets, with a "New" tile to make your own. */
 export default function CategoryPicker({ value, onChange }: { value: CategoryId; onChange: (id: CategoryId) => void }) {
-  const { all } = useCategories();
+  const { all, loaded } = useCategories();
   const [adding, setAdding] = useState(false);
+
+  // If the picked category was removed (say Food), switch to the first one still on offer.
+  const missing = loaded && !all.some((c) => c.id === value);
+  useEffect(() => {
+    if (missing) onChange(all[0]?.id ?? 'misc');
+  }, [missing, all, onChange]);
 
   return (
     <>

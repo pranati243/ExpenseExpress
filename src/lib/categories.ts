@@ -32,6 +32,10 @@ export interface Category {
   color: string;
   icon: IconName;
   custom?: boolean;
+  /** Built-in only: you've renamed, recoloured or re-iconed it. */
+  edited?: boolean;
+  /** Removed from the pickers (past entries were moved elsewhere). */
+  hidden?: boolean;
 }
 
 export const CATEGORIES: Category[] = [
@@ -77,4 +81,39 @@ const MISC = builtinById.get('misc')!;
 /** Looks a category up among the built-ins and the ones you made; unknown ids show as Misc. */
 export function resolveCategory(id: CategoryId, custom: Category[] = []): Category {
   return builtinById.get(id) ?? custom.find((c) => c.id === id) ?? MISC;
+}
+
+interface StoredLike {
+  id: string;
+  label: string;
+  color: string;
+  icon: IconName;
+  hidden?: boolean;
+}
+
+export interface MergedCategories {
+  /** What the pickers show: built-ins (with your changes) then your own, removed ones left out. */
+  visible: Category[];
+  /** Built-ins you removed, so they can be brought back. */
+  removed: Category[];
+  /** Every category by id, removed ones included, for showing old entries. */
+  byId: Map<string, Category>;
+}
+
+/** Combines the built-in categories with what's stored: your own categories and your changes to built-ins. */
+export function mergeCategories(stored: StoredLike[]): MergedCategories {
+  const overrides = new Map(stored.filter((s) => BUILTIN_IDS.has(s.id)).map((s) => [s.id, s]));
+  const builtins = CATEGORIES.map((c): Category => {
+    const o = overrides.get(c.id);
+    if (!o) return c;
+    const edited = o.label !== c.label || o.color !== c.color || o.icon !== c.icon;
+    return { ...c, label: o.label, color: o.color, icon: o.icon, edited, hidden: Boolean(o.hidden) && c.id !== 'misc' };
+  });
+  const custom = stored.filter((s) => !BUILTIN_IDS.has(s.id)).map((s): Category => ({ id: s.id, label: s.label, color: s.color, icon: s.icon, custom: true, hidden: s.hidden }));
+  const every = [...builtins, ...custom];
+  return {
+    visible: every.filter((c) => !c.hidden),
+    removed: builtins.filter((c) => c.hidden),
+    byId: new Map(every.map((c) => [c.id, c])),
+  };
 }

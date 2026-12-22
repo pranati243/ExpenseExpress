@@ -1,14 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { DEFAULT_SUBTYPES, type Category, type Subtype } from '../lib/categories';
-import { restoreDefaultSubtypes } from '../lib/categoryStore';
+import { restoreBuiltin, restoreDefaultSubtypes } from '../lib/categoryStore';
 import { useCategories } from '../lib/useCategories';
 import CategoryEditor from './CategoryEditor';
 import { CategoryIcon, CloseIcon, PencilIcon, PlusIcon } from './icons';
 import SubtypeEditor from './SubtypeEditor';
 
 export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
-  const { all, subtypesOf } = useCategories();
+  const { all, removed, subtypesOf } = useCategories();
   const [open, setOpen] = useState<string | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
 
@@ -32,12 +32,12 @@ export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="hint" style={{ marginTop: -4 }}>
-          Tap a category to add, rename or delete its types (like Fuel or Train inside Transport).
+          Tap a category to rename, recolour or remove it, or to manage its types (like Fuel or Train inside Transport).
         </p>
 
         <div className="cat-list">
           {all.map((c) => (
-            <CategoryRow key={c.id} category={c} types={subtypesOf(c.id)} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} allLabels={all.map((x) => x.label)} />
+            <CategoryRow key={c.id} category={c} types={subtypesOf(c.id)} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} allLabels={all.map((x) => x.label)} moveTargets={all} />
           ))}
         </div>
 
@@ -58,6 +58,25 @@ export default function CategoriesSheet({ onClose }: { onClose: () => void }) {
             <PlusIcon size={18} /> New category
           </button>
         )}
+
+        {removed.length > 0 && (
+          <div className="field" style={{ marginTop: 18 }}>
+            <span className="field-label">Removed</span>
+            <div className="cat-list">
+              {removed.map((c) => (
+                <div key={c.id} className="cat-list-row removed">
+                  <span className="cat-dot" style={{ '--c': c.color } as React.CSSProperties}>
+                    <CategoryIcon icon={c.icon} size={18} />
+                  </span>
+                  <b>{c.label}</b>
+                  <button type="button" className="link-btn" onClick={() => restoreBuiltin(c.id)}>
+                    Bring back
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </motion.div>
     </>
   );
@@ -69,12 +88,14 @@ function CategoryRow({
   open,
   onToggle,
   allLabels,
+  moveTargets,
 }: {
   category: Category;
   types: Subtype[];
   open: boolean;
   onToggle: () => void;
   allLabels: string[];
+  moveTargets: Category[];
 }) {
   const [editingCategory, setEditingCategory] = useState(false);
   const [editingType, setEditingType] = useState<string | 'new' | null>(null);
@@ -94,9 +115,9 @@ function CategoryRow({
       <AnimatePresence initial={false}>
         {open && (
           <motion.div className="cat-panel" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-            {category.custom && !editingCategory && (
+            {!editingCategory && (
               <button type="button" className="link-btn" onClick={() => setEditingCategory(true)}>
-                <PencilIcon size={14} /> Rename, recolour or delete this category
+                <PencilIcon size={14} /> {category.id === 'misc' ? 'Rename or recolour' : 'Rename, recolour or remove'} this category
               </button>
             )}
             <AnimatePresence>
@@ -104,6 +125,7 @@ function CategoryRow({
                 <CategoryEditor
                   category={category}
                   taken={allLabels}
+                  moveTargets={moveTargets}
                   onCancel={() => setEditingCategory(false)}
                   onDone={() => setEditingCategory(false)}
                 />

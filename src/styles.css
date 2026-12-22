@@ -4127,6 +4127,14 @@ textarea.input {
   color: var(--stamp);
 }
 
+.cat-list-row.removed {
+  opacity: 0.75;
+}
+
+.cat-list-row.removed .cat-dot {
+  filter: grayscale(0.6);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
