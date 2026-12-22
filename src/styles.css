@@ -3587,6 +3587,213 @@ textarea.input {
   box-shadow: inset 0 0 0 1.5px var(--teal);
 }
 
+/* Monthly plan */
+.plan-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.plan-flow > div:not(.plan-arrow) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plan-flow span {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.plan-flow b {
+  font-size: 18px;
+}
+
+.plan-flow .money-input {
+  width: 150px;
+}
+
+.plan-flow .good b {
+  color: var(--teal);
+}
+
+.plan-flow .over b {
+  color: var(--stamp);
+}
+
+.plan-arrow {
+  height: 14px;
+  margin-left: 12px;
+  border-left: 2px dashed var(--line-strong);
+}
+
+/* Limit card */
+.limit-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.limit-card.empty {
+  border-style: dashed;
+  border-width: 1.5px;
+  border-color: var(--line-strong);
+}
+
+.limit-card.empty b {
+  display: block;
+  font-size: 15.5px;
+  margin-bottom: 2px;
+}
+
+.limit-card.empty span {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.limit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.limit-head span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.limit-head a {
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.limit-safe {
+  margin-top: 6px;
+}
+
+.limit-safe span {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.limit-safe b {
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--teal);
+}
+
+.limit-card.warn .limit-safe b {
+  color: var(--amber);
+}
+
+.limit-card.over .limit-safe b {
+  color: var(--stamp);
+}
+
+.limit-safe small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.limit-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin-top: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #d6e8e3;
+}
+
+.limit-bar .used {
+  background: #008c7c;
+  border-radius: 999px 0 0 999px;
+}
+
+.limit-card.warn .limit-bar .used {
+  background: var(--amber);
+}
+
+.limit-card.over .limit-bar .used {
+  background: var(--stamp);
+}
+
+.limit-bar .upcoming {
+  background: repeating-linear-gradient(135deg, #5fb3a9 0 3px, transparent 3px 6px);
+}
+
+.limit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.limit-legend .of {
+  margin-left: auto;
+}
+
+.limit-legend .sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+
+.sw.used {
+  background: #008c7c;
+}
+
+.sw.upcoming {
+  background: repeating-linear-gradient(135deg, #5fb3a9 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px #5fb3a9;
+}
+
+/* Monthly wrap-up */
+.passport-stamp.good {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+
+.mini-cat.in {
+  --c: var(--teal);
+}
+
+.mini-cat.trip {
+  --c: var(--gold-deep);
+}
+
+.top-amt.plus {
+  color: var(--teal);
+}
+
+.top-main a {
+  color: inherit;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

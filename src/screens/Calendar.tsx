@@ -106,6 +106,10 @@ export default function Calendar() {
         </button>
       </header>
 
+      <Link to="/month" className="link-btn" style={{ display: 'inline-block', marginBottom: 10 }}>
+        This month's wrap-up
+      </Link>
+
       <div className="stats">
         <div className="stat">
           <div className="k">Came in</div>

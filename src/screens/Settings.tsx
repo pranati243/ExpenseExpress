@@ -13,6 +13,7 @@ import { nextDue } from '../lib/recurring';
 import { useProfile } from '../lib/useProfile';
 import BackupSheet from '../components/BackupSheet';
 import CategoriesSheet from '../components/CategoriesSheet';
+import PlanSheet from '../components/PlanSheet';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
 import { BackIcon, CategoryIcon, PencilIcon, PlusIcon } from '../components/icons';
@@ -27,7 +28,7 @@ export default function Settings() {
     return currentBalance(p, e, i, o);
   }, []);
   const incomeRules = useLiveQuery(() => db.recurring.where('kind').equals('in').sortBy('createdAt'), []);
-  const [sheet, setSheet] = useState<'categories' | 'backup' | null>(null);
+  const [sheet, setSheet] = useState<'categories' | 'backup' | 'plan' | null>(null);
   const { toast, show, hide } = useToast();
 
   if (profile === null) return <Navigate to="/welcome" replace />;
@@ -54,6 +55,15 @@ export default function Settings() {
         <section className="settings-card">
           <span className="field-label">Monthly money in</span>
           <IncomeRules rules={incomeRules} onMessage={show} />
+        </section>
+
+        <section className="settings-card">
+          <span className="field-label">Monthly plan</span>
+          <div className="settings-big num">{profile.spendLimit ? formatINR(profile.spendLimit) : 'No limit'}</div>
+          <div className="hint">{profile.spendLimit ? 'Most you want to spend each month, trips not included.' : 'Set a spending limit to see what is safe to spend each day.'}</div>
+          <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setSheet('plan')}>
+            {profile.spendLimit ? 'Change plan' : 'Set a monthly limit'}
+          </button>
         </section>
 
         <section className="settings-card">
@@ -86,6 +96,16 @@ export default function Settings() {
       <Toast toast={toast} onHide={hide} />
       <AnimatePresence>
         {sheet === 'categories' && <CategoriesSheet onClose={() => setSheet(null)} />}
+        {sheet === 'plan' && (
+          <PlanSheet
+            profile={profile}
+            onClose={() => setSheet(null)}
+            onDone={(m) => {
+              setSheet(null);
+              show(m);
+            }}
+          />
+        )}
         {sheet === 'backup' && (
           <BackupSheet
             onClose={() => setSheet(null)}

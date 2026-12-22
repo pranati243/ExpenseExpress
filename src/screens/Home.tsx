@@ -4,10 +4,13 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { db } from '../db';
 import { currentBalance, summarise } from '../lib/balance';
-import { addDaysISO, formatDay, formatShort, todayISO } from '../lib/dates';
+import { addDaysISO, daysBetween, formatDay, formatShort, todayISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
 import { groupItemsByDay, itemId, type MoneyItem } from '../lib/moneyItems';
-import { formatPeriod, periodOf } from '../lib/periods';
+import { formatPeriod, inPeriod, periodOf, shiftPeriod } from '../lib/periods';
+import { safeToSpend } from '../lib/monthly';
+import LimitCard from '../components/LimitCard';
+import PlanSheet from '../components/PlanSheet';
 import { dueBetween } from '../lib/recurring';
 import { useCategories } from '../lib/useCategories';
 import { useProfile } from '../lib/useProfile';
@@ -33,6 +36,7 @@ export default function Home() {
   const rules = useLiveQuery(() => db.recurring.toArray(), []);
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
   const { toast, show, hide } = useToast();
   // The time of day for the greeting, read once when the screen opens.
   const [now] = useState(() => new Date());
@@ -51,8 +55,16 @@ export default function Home() {
       summary: summarise(period, expenses, incomes),
       days: groupItemsByDay(everyday),
       count: everyday.length,
+      limit: profile.spendLimit && rules ? safeToSpend(profile.spendLimit, period, expenses, rules, today) : null,
+      // In the first week of a new month, point to last month's wrap-up.
+      lastMonth: (() => {
+        if (daysBetween(period.start, today) > 6) return null;
+        const prev = shiftPeriod(period, profile.payday, -1);
+        const had = expenses.some((e) => !e.tripId && inPeriod(e.date, prev)) || incomes.some((i) => !i.adjustment && inPeriod(i.date, prev));
+        return had ? prev : null;
+      })(),
     };
-  }, [profile, expenses, incomes, ious, today]);
+  }, [profile, expenses, incomes, ious, rules, today]);
 
   if (profile === null) return <Navigate to="/welcome" replace />;
   if (!profile || !data) return <div className="app" />;
@@ -106,6 +118,19 @@ export default function Home() {
           )}
         </div>
       </motion.section>
+
+      {data.lastMonth && (
+        <Link to={`/month/${data.lastMonth.start}`} className="landed">
+          <span className="landed-stamp">New month</span>
+          <span>
+            <b>Your {formatPeriod(data.lastMonth)} wrap-up is ready</b>
+            <small>See what came in, where it went and what you saved</small>
+          </span>
+          <span className="landed-go">Open</span>
+        </Link>
+      )}
+
+      <LimitCard s={data.limit} onSetLimit={() => setPlanOpen(true)} />
 
       <section className="coming-up">
         <div className="coming-head">
@@ -182,6 +207,16 @@ export default function Home() {
       <Toast toast={toast} onHide={hide} />
 
       <AnimatePresence>
+        {planOpen && (
+          <PlanSheet
+            profile={profile}
+            onClose={() => setPlanOpen(false)}
+            onDone={(m) => {
+              setPlanOpen(false);
+              show(m);
+            }}
+          />
+        )}
         {sheet && (
           <EntrySheet
             key={sheet.kind === 'out' ? (sheet.expense?.id ?? 'new-out') : (sheet.income?.id ?? 'new-in')}

@@ -100,6 +100,8 @@ export interface Profile {
   setupDate: string;
   /** Day of the month your money arrives; months run from this day to the day before it. */
   payday: number;
+  /** Most you want to spend on everyday things in a month (trips not included), in paise. */
+  spendLimit?: number;
 }
 
 /** Money that came in. */
