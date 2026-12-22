@@ -38,6 +38,7 @@ export default function Home() {
   const ious = useLiveQuery(() => db.ious.toArray(), []);
   const rules = useLiveQuery(() => db.recurring.toArray(), []);
   const trips = useLiveQuery(() => db.trips.toArray(), []);
+  const friendIous = useLiveQuery(() => db.ious.filter((i) => !i.tripId).toArray(), []);
   const inJars = useLiveQuery(async () => {
     const [jars, moves, trips, exps] = await Promise.all([db.jars.toArray(), db.jarMoves.toArray(), db.trips.toArray(), db.expenses.toArray()]);
     return totalInJars(jars, availableBalances(jarBalances(moves), tripUseByJar(trips, exps)));
@@ -98,6 +99,15 @@ export default function Home() {
     .filter((t) => t.endDate >= today && daysBetween(today, t.startDate) <= 30)
     .sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0];
   const tripSpent = tripNow ? (expenses ?? []).filter((e) => e.tripId === tripNow.id).reduce((s, e) => s + e.amount, 0) : 0;
+
+  // Open IOUs with friends outside trips.
+  let friendsOweYou = 0;
+  let youOweFriends = 0;
+  for (const i of friendIous ?? []) {
+    const left = Math.max(0, i.amount - i.payments.reduce((s, p) => s + p.amount, 0));
+    if (i.direction === 'owesMe') friendsOweYou += left;
+    else youOweFriends += left;
+  }
 
   // Phones can lose web-app data, so nudge for a backup once there's something worth keeping.
   const backupDays = backupAt ? Math.floor((now.getTime() - backupAt) / 86_400_000) : null;
@@ -201,6 +211,21 @@ export default function Home() {
           ))
         )}
       </section>
+
+      {(friendsOweYou > 0 || youOweFriends > 0) && (
+        <Link to="/friends" className="hero-owe friends-owe">
+          {friendsOweYou > 0 && (
+            <span className="in">
+              Friends owe you <b className="num">{formatINR(friendsOweYou)}</b>
+            </span>
+          )}
+          {youOweFriends > 0 && (
+            <span className="out">
+              You owe friends <b className="num">{formatINR(youOweFriends)}</b>
+            </span>
+          )}
+        </Link>
+      )}
 
       {nudgeBackup && (
         <Link to="/settings" className="backup-nudge">

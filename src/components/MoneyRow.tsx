@@ -61,6 +61,8 @@ export default function MoneyRow({
         </span>
         <span className="entry-sub">{bits.join(' · ')}</span>
         {e.fromJarId && <span className="entry-tag jar-tag">From your savings</span>}
+        {e.split && !trip && <span className="entry-tag">Split · bill {formatINR(e.split.total)}</span>}
+        {e.iouId && !trip && <span className="entry-tag">Paid back</span>}
         {trip && (
           <span className="entry-tag trip-tag">
             <TravelIcon mode={trip.mode} size={12} /> {trip.name}

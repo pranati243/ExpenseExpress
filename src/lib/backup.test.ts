@@ -16,7 +16,7 @@ const trip = (id: string, name: string) => ({
 
 const sample: Backup = {
   kind: BACKUP_KIND,
-  version: 5,
+  version: 6,
   exportedAt: '2026-12-17T10:00:00.000Z',
   trips: [trip('a', 'Goa'), trip('b', 'Manali')],
   expenses: [{ id: 'e1', tripId: 'a', amount: 5000, category: 'food', date: '2026-12-15', note: '', createdAt: 1 }],
@@ -28,6 +28,7 @@ const sample: Backup = {
   recurring: [{ id: 'r1', kind: 'in', label: 'Stipend', amount: 1000000, dayOfMonth: 5, startDate: '2026-12-18', source: 'stipend', createdAt: 1 }],
   jars: [{ id: 'j1', kind: 'wish', name: 'Sunglasses', target: 100000, icon: 'gift', createdAt: 1 }],
   jarMoves: [{ id: 'm1', jarId: 'j1', amount: 60000, date: '2026-12-20', note: 'Added', createdAt: 2 }],
+  friends: [{ id: 'f1', name: 'Riya', createdAt: 1 }],
 };
 
 describe('parseBackup', () => {
@@ -58,6 +59,13 @@ describe('parseBackup', () => {
     expect(b.incomes).toHaveLength(1);
     expect(b.recurring).toHaveLength(1);
     expect(b.profile?.payday).toBe(5);
+  });
+
+  it('carries friends and IOUs that belong to no trip', () => {
+    const withIou = { ...sample, ious: [...sample.ious, { id: 'i2', personId: 'f1', direction: 'owesMe', amount: 20000, reason: 'Lunch', category: 'food', date: '2026-12-20', payments: [], createdAt: 3 }] };
+    const b = parseBackup(JSON.stringify(withIou));
+    expect(b.friends?.[0].name).toBe('Riya');
+    expect(b.ious).toHaveLength(2);
   });
 
   it('carries goals and the money in them', () => {

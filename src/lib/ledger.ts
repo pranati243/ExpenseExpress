@@ -56,7 +56,7 @@ export async function saveExpense(trip: Trip, expense: Expense): Promise<void> {
       } else {
         await db.ious.add({
           id: newId(),
-          tripId: trip.id,
+          tripId: trip.id || undefined,
           personId: w.personId,
           direction: w.direction,
           amount: w.amount,
@@ -151,7 +151,7 @@ async function addPaymentInTx(trip: Trip, iou: Iou, input: PaymentInput): Promis
     const name = personName(trip, iou.personId);
     const expense: Expense = {
       id: newId(),
-      tripId: trip.id,
+      tripId: trip.id || undefined,
       amount: input.amount,
       paid: input.offset ? 0 : input.amount,
       category: iou.category,
@@ -226,7 +226,7 @@ export function balancesByPerson(trip: Trip, ious: Iou[]): PersonBalance[] {
  */
 export async function settleUpWith(trip: Trip, personId: string, walletId?: string): Promise<{ iouId: string; paymentIds: string[] }[]> {
   return db.transaction('rw', db.expenses, db.ious, async () => {
-    const open = (await db.ious.where('personId').equals(personId).toArray()).filter((i) => i.tripId === trip.id && !isSettled(i));
+    const open = (await db.ious.where('personId').equals(personId).toArray()).filter((i) => (i.tripId ?? '') === trip.id && !isSettled(i));
     const mine = open.filter((i) => i.direction === 'iOwe').sort((a, b) => a.createdAt - b.createdAt);
     const theirs = open.filter((i) => i.direction === 'owesMe').sort((a, b) => a.createdAt - b.createdAt);
     const youOwe = mine.reduce((s, i) => s + remainingOf(i), 0);

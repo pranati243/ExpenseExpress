@@ -93,6 +93,11 @@ export interface Expense {
   createdAt: number;
 }
 
+/** Someone you split everyday bills with or lend to (trip buddies live on each trip). */
+export interface Friend extends Person {
+  createdAt: number;
+}
+
 export type JarKind = 'wish' | 'piggy';
 
 /** Money set aside inside your one account: a wishlist item or a long-term piggy bank. */
@@ -194,7 +199,8 @@ export interface IouPayment {
 
 export interface Iou {
   id: string;
-  tripId: string;
+  /** Set for trip IOUs; empty for everyday ones with friends. */
+  tripId?: string;
   personId: string;
   direction: IouDirection;
   amount: number;
@@ -239,6 +245,7 @@ export const db = new Dexie('ExpenseExpress') as Dexie & {
   recurring: EntityTable<Recurring, 'id'>;
   jars: EntityTable<Jar, 'id'>;
   jarMoves: EntityTable<JarMove, 'id'>;
+  friends: EntityTable<Friend, 'id'>;
 };
 
 db.version(1).stores({
@@ -297,6 +304,20 @@ db.version(6).stores({
   recurring: 'id, kind, createdAt',
   jars: 'id, kind, createdAt',
   jarMoves: 'id, jarId, date, periodStart',
+});
+
+db.version(7).stores({
+  trips: 'id, createdAt',
+  expenses: 'id, tripId, date, [tripId+date], iouId, category, subtypeId, createdAt, recurringId, fromJarId',
+  ious: 'id, tripId, personId, sourceExpenseId, category',
+  categories: 'id, createdAt',
+  subtypes: 'id, categoryId, createdAt',
+  profile: 'id',
+  incomes: 'id, date, createdAt, recurringId',
+  recurring: 'id, kind, createdAt',
+  jars: 'id, kind, createdAt',
+  jarMoves: 'id, jarId, date, periodStart',
+  friends: 'id, createdAt',
 });
 
 // Fresh installs get them when the database is first created.

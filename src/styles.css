@@ -4077,6 +4077,56 @@ textarea.input {
   background: var(--gold);
 }
 
+/* Friends */
+.friends-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.friends-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.suggest .chip {
+  height: 32px;
+  font-size: 13px;
+}
+
+.tabbar-item span {
+  font-size: 10.5px;
+}
+
+.hero-owe.friends-owe span {
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.hero-owe.friends-owe .in b {
+  color: var(--teal);
+}
+
+.hero-owe.friends-owe .out b {
+  color: var(--stamp);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { db, newId, type Iou, type IouDirection, type Trip } from '../db';
+import { addPersonTo } from '../lib/group';
+import { newId, type Iou, type IouDirection, type Trip } from '../db';
 import type { CategoryId } from '../lib/categories';
 import { useCategories } from '../lib/useCategories';
 import CategoryPicker from './CategoryPicker';
@@ -220,8 +221,7 @@ function IouDetailsForm({
   const [error, setError] = useState('');
 
   async function addBuddy(name: string) {
-    const person = { id: newId(), name };
-    await db.trips.update(trip.id, { people: [...trip.people, person] });
+    const person = await addPersonTo(trip, name);
     setPersonId(person.id);
   }
 
@@ -232,7 +232,7 @@ function IouDetailsForm({
     if (!paise || paise <= 0) return setError('Enter an amount.');
     const record: Iou = {
       id: iou?.id ?? newId(),
-      tripId: trip.id,
+      tripId: trip.id || undefined,
       personId,
       direction,
       amount: paise,

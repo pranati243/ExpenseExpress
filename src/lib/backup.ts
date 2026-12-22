@@ -1,11 +1,11 @@
 // Moving data between devices: everything goes into one JSON file that the other device imports.
 
-import { db, type Expense, type Income, type Iou, type Jar, type JarMove, type Profile, type Recurring, type StoredCategory, type StoredSubtype, type Trip } from '../db';
+import { db, type Expense, type Friend, type Income, type Iou, type Jar, type JarMove, type Profile, type Recurring, type StoredCategory, type StoredSubtype, type Trip } from '../db';
 import { todayISO } from './dates';
 
 export const BACKUP_KIND = 'expenseexpress-backup';
-/** 1: trips, expenses, IOUs. 2: your own categories. 3: types inside categories. 4: everyday tracker (profile, money in, monthly rules). 5: goals (jars). */
-export const BACKUP_VERSION = 5;
+/** 1: trips, expenses, IOUs. 2: your own categories. 3: types inside categories. 4: everyday tracker (profile, money in, monthly rules). 5: goals (jars). 6: friends and everyday IOUs. */
+export const BACKUP_VERSION = 6;
 
 export interface Backup {
   kind: typeof BACKUP_KIND;
@@ -24,10 +24,12 @@ export interface Backup {
   /** Version 5+: wishlist items, piggy banks and the money moved into them. */
   jars?: Jar[];
   jarMoves?: JarMove[];
+  /** Version 6+: friends for everyday splits and IOUs. */
+  friends?: Friend[];
 }
 
 export async function buildBackup(): Promise<Backup> {
-  const [trips, expenses, ious, categories, subtypes, profile, incomes, recurring, jars, jarMoves] = await Promise.all([
+  const [trips, expenses, ious, categories, subtypes, profile, incomes, recurring, jars, jarMoves, friends] = await Promise.all([
     db.trips.toArray(),
     db.expenses.toArray(),
     db.ious.toArray(),
@@ -38,6 +40,7 @@ export async function buildBackup(): Promise<Backup> {
     db.recurring.toArray(),
     db.jars.toArray(),
     db.jarMoves.toArray(),
+    db.friends.toArray(),
   ]);
   return {
     kind: BACKUP_KIND,
@@ -53,6 +56,7 @@ export async function buildBackup(): Promise<Backup> {
     recurring,
     jars,
     jarMoves,
+    friends,
   };
 }
 
@@ -116,7 +120,7 @@ function checkIou(i: unknown): i is Iou {
   return (
     isObj(i) &&
     isStr(i.id) &&
-    isStr(i.tripId) &&
+    (i.tripId === undefined || isStr(i.tripId)) &&
     isStr(i.personId) &&
     (i.direction === 'iOwe' || i.direction === 'owesMe') &&
     isInt(i.amount) &&
@@ -150,13 +154,14 @@ export function parseBackup(text: string): Backup {
     (raw.recurring !== undefined && (!Array.isArray(raw.recurring) || !raw.recurring.every(checkRecurring))) ||
     (raw.profile != null && !checkProfile(raw.profile)) ||
     (raw.jars !== undefined && (!Array.isArray(raw.jars) || !raw.jars.every(checkJar))) ||
-    (raw.jarMoves !== undefined && (!Array.isArray(raw.jarMoves) || !raw.jarMoves.every(checkJarMove)))
+    (raw.jarMoves !== undefined && (!Array.isArray(raw.jarMoves) || !raw.jarMoves.every(checkJarMove))) ||
+    (raw.friends !== undefined && (!Array.isArray(raw.friends) || !raw.friends.every((f) => isObj(f) && isStr(f.id) && isStr(f.name))))
   ) {
     throw new BackupError('Some records in this backup are damaged, so nothing was imported.');
   }
 
   const tripIds = new Set(trips.map((t) => t.id));
-  if (expenses.some((e) => e.tripId !== undefined && !tripIds.has(e.tripId)) || ious.some((i) => !tripIds.has(i.tripId))) {
+  if (expenses.some((e) => e.tripId !== undefined && !tripIds.has(e.tripId)) || ious.some((i) => i.tripId !== undefined && !tripIds.has(i.tripId))) {
     throw new BackupError('Some records in this backup belong to a trip that is missing from it.');
   }
   return { ...(raw as unknown as Backup), categories: categories as StoredCategory[], subtypes: subtypes as StoredSubtype[] | undefined };
@@ -194,7 +199,7 @@ export type ImportMode = 'merge' | 'replace';
  * replace: this device ends up with exactly what's in the file.
  */
 export async function applyImport(backup: Backup, mode: ImportMode): Promise<void> {
-  await db.transaction('rw', [db.trips, db.expenses, db.ious, db.categories, db.subtypes, db.profile, db.incomes, db.recurring, db.jars, db.jarMoves], async () => {
+  await db.transaction('rw', [db.trips, db.expenses, db.ious, db.categories, db.subtypes, db.profile, db.incomes, db.recurring, db.jars, db.jarMoves, db.friends], async () => {
     const hasEveryday = backup.incomes !== undefined;
     if (mode === 'replace') {
       await Promise.all([db.trips.clear(), db.expenses.clear(), db.ious.clear(), db.categories.clear()]);
@@ -202,6 +207,7 @@ export async function applyImport(backup: Backup, mode: ImportMode): Promise<voi
       if (backup.subtypes) await db.subtypes.clear();
       if (hasEveryday) await Promise.all([db.incomes.clear(), db.recurring.clear()]);
       if (backup.jars) await Promise.all([db.jars.clear(), db.jarMoves.clear()]);
+      if (backup.friends) await db.friends.clear();
       if (backup.profile) await db.profile.put(backup.profile);
     } else {
       // A trip's records come over as a set, so anything deleted on the other device goes here too.
@@ -219,6 +225,7 @@ export async function applyImport(backup: Backup, mode: ImportMode): Promise<voi
     if (backup.recurring) await db.recurring.bulkPut(backup.recurring);
     if (backup.jars) await db.jars.bulkPut(backup.jars);
     if (backup.jarMoves) await db.jarMoves.bulkPut(backup.jarMoves);
+    if (backup.friends) await db.friends.bulkPut(backup.friends);
     // Adding to a device that hasn't been set up yet: take the file's setup (name, balance, payday).
     if (mode === 'merge' && backup.profile && !(await db.profile.get('me'))) await db.profile.put(backup.profile);
   });

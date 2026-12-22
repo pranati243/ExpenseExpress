@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'motion/react';
 import { useState } from 'react';
+import { addPersonTo } from '../lib/group';
 import { db, ME, newId, type Expense, type Phase, type Trip } from '../db';
 import { PHASE_LABEL, phaseForDate } from '../lib/calc';
 import type { CategoryId } from '../lib/categories';
@@ -68,8 +69,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
   }
 
   async function addBuddy(name: string) {
-    const person = { id: newId(), name };
-    await db.trips.update(trip.id, { people: [...trip.people, person] });
+    const person = await addPersonTo(trip, name);
     setDraft((d) => ({ ...d, participants: [...d.participants, person.id] }));
   }
 

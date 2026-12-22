@@ -22,12 +22,22 @@ const JarIcon = () => (
   </svg>
 );
 
+const FriendsIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 19.5c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" />
+    <circle cx="17" cy="9" r="2.5" />
+    <path d="M16.5 14.1c2.3.2 4 1.9 4.5 4.4" />
+  </svg>
+);
+
 /** Bottom navigation for the main screens. */
 export default function TabBar() {
   const tabs = [
     { to: '/', label: 'Home', icon: <HomeIcon />, end: true },
     { to: '/calendar', label: 'Calendar', icon: <CalendarIcon />, end: false },
     { to: '/goals', label: 'Goals', icon: <JarIcon />, end: false },
+    { to: '/friends', label: 'Friends', icon: <FriendsIcon />, end: false },
     { to: '/trips', label: 'Trips', icon: <PlaneIcon size={22} className="tilt" />, end: false },
   ];
   return (

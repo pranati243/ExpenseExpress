@@ -1,6 +1,11 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { db, newId, type Expense, type Income, type PayMethod } from '../db';
+import { db, ME, newId, type Expense, type Income, type PayMethod } from '../db';
+import { addPersonTo, everydayGroup } from '../lib/group';
+import { deleteExpense, LedgerError, personName, restoreDeleted, saveExpense } from '../lib/ledger';
+import { buildSplit, draftFromSplit, type SplitDraft } from '../lib/splitDraft';
+import SplitEditor from './SplitEditor';
 import type { CategoryId } from '../lib/categories';
 import { todayISO } from '../lib/dates';
 import { INCOME_SOURCES } from '../lib/income';
@@ -52,6 +57,25 @@ export default function EntrySheet({
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  // Splitting an everyday bill with friends uses the same maths and IOUs as trips.
+  const friends = useLiveQuery(() => db.friends.orderBy('createdAt').toArray(), []);
+  const group = everydayGroup(friends ?? []);
+  const [splitOn, setSplitOn] = useState(Boolean(ex?.split));
+  // Start with just you; tap the friends who were in on it.
+  const [draft, setDraft] = useState<SplitDraft>(() => (ex?.split ? draftFromSplit(ex.split) : { payers: [ME], payerAmounts: {}, participants: [ME], mode: 'equal', exact: {}, weights: {} }));
+  const settledOnThis = useLiveQuery(async () => (ex ? (await db.ious.where('sourceExpenseId').equals(ex.id).toArray()).some((i) => i.payments.length > 0) : false), [ex?.id]);
+  const repaymentOf = useLiveQuery(async () => (ex?.iouId ? db.ious.get(ex.iouId) : undefined), [ex?.iouId]);
+  const isRepayment = Boolean(ex?.iouId);
+  const amountsLocked = Boolean(settledOnThis) || isRepayment;
+  const total = parseINR(amount);
+  const built = kind === 'out' && splitOn ? buildSplit(total, draft) : null;
+  const iPay = !splitOn || draft.payers.includes(ME);
+
+  async function addFriend(name: string) {
+    const person = await addPersonTo(group, name);
+    setDraft((d) => ({ ...d, participants: [...d.participants, person.id] }));
+  }
+
   const pickCategory = (id: CategoryId) => {
     if (id !== category) setSubtypeId(undefined);
     setCategory(id);
@@ -64,20 +88,35 @@ export default function EntrySheet({
     if (!date) return setError('Pick a date.');
     const createdAt = existing?.createdAt ?? Date.now();
     if (kind === 'out') {
+      if (built?.error) return setError(built.error);
+      if (isRepayment) {
+        // A repayment's amount belongs to its IOU; only the details change here.
+        await db.expenses.put({ ...ex!, category, subtypeId, date, note: note.trim() });
+        onSaved('Saved', false);
+        return;
+      }
       const record: Expense = {
         ...(ex ?? {}),
         id: ex?.id ?? newId(),
         amount: paise,
         category,
         subtypeId,
-        method,
+        method: iPay ? method : undefined,
         date,
         note: note.trim(),
+        split: built?.split,
         createdAt,
       };
-      await db.expenses.put(record);
-      if (method) localStorage.setItem(LAST_METHOD_KEY, method);
-      onSaved(`${formatINR(paise)} · ${categories.get(category).label}`, isNew);
+      if (!record.split) delete record.split;
+      try {
+        // Works for plain spends too, and tidies away IOUs if a split was turned off.
+        await saveExpense(group, record);
+      } catch (err) {
+        return setError(err instanceof LedgerError ? err.message : 'Could not save. Try again.');
+      }
+      if (method && iPay) localStorage.setItem(LAST_METHOD_KEY, method);
+      const owed = built?.outcome?.owedToMe.reduce((s, x) => s + x.amount, 0) ?? 0;
+      onSaved(owed ? `${formatINR(paise)} split · friends owe you ${formatINR(owed)}` : `${formatINR(paise)} · ${categories.get(category).label}`, isNew);
     } else {
       const record: Income = { ...(inc ?? {}), id: inc?.id ?? newId(), amount: paise, date, source, note: note.trim(), createdAt };
       await db.incomes.put(record);
@@ -87,10 +126,13 @@ export default function EntrySheet({
 
   async function remove() {
     if (ex) {
-      await db.expenses.delete(ex.id);
-      onDeleted(`Deleted ${ex.note ? `"${ex.note}"` : 'that spend'}`, async () => {
-        await db.expenses.put(ex);
-      });
+      try {
+        const snap = await deleteExpense(group, ex);
+        onDeleted(`Deleted ${ex.note ? `"${ex.note}"` : 'that spend'}`, () => restoreDeleted(snap));
+      } catch (err) {
+        setConfirmDelete(false);
+        setError(err instanceof LedgerError ? err.message : 'Could not delete. Try again.');
+      }
     } else if (inc) {
       await db.incomes.delete(inc.id);
       onDeleted('Deleted that money in', async () => {
@@ -134,12 +176,18 @@ export default function EntrySheet({
           )}
 
           {(ex?.recurringId || inc?.recurringId) && <div className="banner">Added automatically. Editing it here changes just this one.</div>}
+          {isRepayment && repaymentOf && (
+            <div className="banner">You paid {personName(group, repaymentOf.personId)} back for "{repaymentOf.reason || 'an IOU'}". To change the amount, untick it in Friends.</div>
+          )}
+          {settledOnThis && !isRepayment && <div className="banner">A friend has already settled part of this bill, so its amounts are locked. Undo that in Friends to change them.</div>}
 
+          {kind === 'out' && splitOn && <span className="field-label">Total bill</span>}
           <label className={`amount-big ${kind === 'in' ? 'in' : ''}`}>
             <span>{kind === 'in' ? '+₹' : '₹'}</span>
             <input
               inputMode="decimal"
               placeholder="0"
+              disabled={kind === 'out' && amountsLocked}
               value={amount}
               onChange={(e) => {
                 setAmount(e.target.value);
@@ -150,6 +198,21 @@ export default function EntrySheet({
             />
           </label>
 
+          {kind === 'out' && !isRepayment && (
+            <label className="toggle-row">
+              <span>
+                <b>Split with friends</b>
+                <small>You paid for others, or a friend paid for you</small>
+              </span>
+              <input type="checkbox" className="switch" aria-label="Split with friends" checked={splitOn} disabled={amountsLocked} onChange={(e) => setSplitOn(e.target.checked)} />
+            </label>
+          )}
+          {kind === 'out' && splitOn && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>
+              <SplitEditor trip={group} total={total} draft={draft} onChange={setDraft} onAddBuddy={addFriend} disabled={amountsLocked} />
+            </motion.div>
+          )}
+
           {kind === 'out' ? (
             <>
               <div className="field">
@@ -157,8 +220,9 @@ export default function EntrySheet({
                 <CategoryPicker value={category} onChange={pickCategory} />
               </div>
               <SubtypePicker categoryId={category} color={categories.get(category).color} value={subtypeId} onChange={setSubtypeId} />
+              {iPay && !isRepayment && (
               <div className="field">
-                <span className="field-label">Paid with (optional)</span>
+                <span className="field-label">{splitOn ? 'You paid with (optional)' : 'Paid with (optional)'}</span>
                 <div className="chips">
                   {METHODS.map((m) => (
                     <button type="button" key={m.id} className="chip" aria-pressed={method === m.id} onClick={() => setMethod(method === m.id ? undefined : m.id)}>
@@ -168,6 +232,7 @@ export default function EntrySheet({
                   ))}
                 </div>
               </div>
+              )}
             </>
           ) : (
             <div className="field">

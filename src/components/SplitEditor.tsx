@@ -35,7 +35,7 @@ export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, 
 
   return (
     <fieldset className="split-box" disabled={disabled}>
-      {trip.people.length === 0 && <p className="hint" style={{ margin: 0 }}>Add who you're splitting with. They'll be saved to this trip.</p>}
+      {trip.people.length === 0 && <p className="hint" style={{ margin: 0 }}>{`Add who you're splitting with. They'll be saved to ${trip.id ? 'this trip' : 'your friends'}.`}</p>}
 
       <div className="field">
         <span className="field-label">Who paid</span>
