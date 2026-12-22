@@ -96,14 +96,16 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  /* Not 100vh: installed on iPhone the app starts below the clock, but 100vh still counts
+     the clock's strip, which pushes the tab names off the bottom. */
+  height: 100%;
   overflow: hidden;
 }
 
-/* Installed on the Home Screen there are no browser bars, and 100vh is the whole screen. */
+/* Installed, iOS blurs the first few points under the clock; start titles below that. */
 @media (display-mode: standalone) {
-  .shell {
-    height: 100vh;
+  .scroller > div > .app {
+    padding-top: calc(var(--safe-top) + 26px);
   }
 }
 
