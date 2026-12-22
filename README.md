@@ -43,6 +43,7 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 - First open asks your name, what's in your account now, and any money that comes in monthly (and on which day).
 - One account: cash, UPI and card are just how you paid. Home shows your balance and this month (payday to payday).
 - Log spends or money in with the coin button; monthly income is added on its day automatically, catching up if the app wasn't opened.
+- Autopays (Home → Coming up → Autopays): name, amount, day, category; paid on their day, with skip-one, pause, and an optional end date. Home lists what's due in the next two weeks; the Calendar marks scheduled days.
 - Calendar shows each day; Trips live in their own tab and stay out of the monthly figures.
 - Settings: name, balance correction, monthly income, when your month starts, categories, backup.
 

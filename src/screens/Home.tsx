@@ -4,11 +4,11 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { db } from '../db';
 import { currentBalance, summarise } from '../lib/balance';
-import { formatDay, formatShort, todayISO } from '../lib/dates';
+import { addDaysISO, formatDay, formatShort, todayISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
 import { groupItemsByDay, itemId, type MoneyItem } from '../lib/moneyItems';
 import { formatPeriod, periodOf } from '../lib/periods';
-import { nextDue } from '../lib/recurring';
+import { dueBetween } from '../lib/recurring';
 import { useCategories } from '../lib/useCategories';
 import { useProfile } from '../lib/useProfile';
 import AnimatedAmount from '../components/AnimatedAmount';
@@ -30,7 +30,7 @@ export default function Home() {
   const expenses = useLiveQuery(() => db.expenses.toArray(), []);
   const incomes = useLiveQuery(() => db.incomes.toArray(), []);
   const ious = useLiveQuery(() => db.ious.toArray(), []);
-  const income = useLiveQuery(() => db.recurring.where('kind').equals('in').toArray(), []);
+  const rules = useLiveQuery(() => db.recurring.toArray(), []);
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const { toast, show, hide } = useToast();
@@ -57,11 +57,14 @@ export default function Home() {
   if (profile === null) return <Navigate to="/welcome" replace />;
   if (!profile || !data) return <div className="app" />;
 
-  const upcoming = (income ?? [])
+  // Everything due in the next two weeks, money in and autopays together.
+  const soonEnd = addDaysISO(today, 14);
+  const comingUp = (rules ?? [])
     .filter((r) => !r.paused)
-    .map((r) => ({ r, date: nextDue(r, today) }))
-    .filter((x): x is { r: typeof x.r; date: string } => Boolean(x.date))
-    .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    .flatMap((r) => dueBetween(r, today, soonEnd).map((date) => ({ r, date })))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.r.kind === 'in' ? -1 : 1))
+    .slice(0, 4);
+  const autopayCount = (rules ?? []).filter((r) => r.kind === 'out').length;
 
   const shownDays = limitDays(data.days, 12);
 
@@ -104,12 +107,28 @@ export default function Home() {
         </div>
       </motion.section>
 
-      {upcoming && (
-        <div className="next-in">
-          <span className="next-dot" />
-          Next: <b>{upcoming.r.label}</b> {formatINR(upcoming.r.amount)} on {formatShort(upcoming.date)}
+      <section className="coming-up">
+        <div className="coming-head">
+          <span>Coming up</span>
+          <Link to="/autopays">{autopayCount ? `Autopays (${autopayCount})` : 'Add autopays'}</Link>
         </div>
-      )}
+        {comingUp.length === 0 ? (
+          <div className="coming-empty">
+            {autopayCount ? 'Nothing due in the next two weeks.' : 'Rent, subscriptions, a phone recharge? Add them once and they pay themselves.'}
+          </div>
+        ) : (
+          comingUp.map(({ r, date }) => (
+            <div key={r.id + date} className={`coming-row ${r.kind}`}>
+              <span className="coming-date">{date === today ? 'Today' : formatShort(date)}</span>
+              <span className="coming-label">{r.label}</span>
+              <b className="num">
+                {r.kind === 'in' ? '+' : '−'}
+                {formatINR(r.amount)}
+              </b>
+            </div>
+          ))
+        )}
+      </section>
 
       <div className="section-label">Recent</div>
       {data.count === 0 ? (

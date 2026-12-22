@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Expense, Income, Iou, Profile } from '../db';
 import { currentBalance, summarise } from './balance';
 import { formatPeriod, periodOf, shiftPeriod } from './periods';
-import { dueDates, nextDue } from './recurring';
+import { dueBetween, dueDates, dueLaterThisMonth, nextDue, ruleStartDate } from './recurring';
+import { addDaysISO } from './dates';
 
 const R = (r: number) => r * 100;
 
@@ -105,5 +106,28 @@ describe('summarise', () => {
       { id: 'b', amount: R(-300), date: '2026-12-06', source: 'adjust', note: '', adjustment: true, createdAt: 1 },
     ];
     expect(summarise(period, expenses, incomes)).toEqual({ moneyIn: R(10000), spent: R(600), trips: R(4000), net: R(5400) });
+  });
+});
+
+describe('ruleStartDate', () => {
+  it('starts today when nothing has been paid yet', () => {
+    expect(ruleStartDate(25, '2026-12-22', false)).toBe('2026-12-22');
+    expect(dueDates({ dayOfMonth: 25, startDate: '2026-12-22' }, '2026-12-21', '2027-01-31')).toEqual(['2026-12-25', '2027-01-25']);
+  });
+
+  it("skips this month's date when it's already paid", () => {
+    const start = ruleStartDate(25, '2026-12-22', true);
+    expect(dueDates({ dayOfMonth: 25, startDate: start }, addDaysISO(start, -1), '2027-01-31')).toEqual(['2027-01-25']);
+  });
+
+  it('a date that already passed this month starts next month either way', () => {
+    expect(dueDates({ dayOfMonth: 3, startDate: ruleStartDate(3, '2026-12-22', false) }, '2026-12-21', '2027-01-31')).toEqual(['2027-01-03']);
+    expect(dueLaterThisMonth(3, '2026-12-22')).toBe(false);
+    expect(dueLaterThisMonth(22, '2026-12-22')).toBe(true);
+  });
+
+  it('lists what is coming, leaving out dates already handled or skipped', () => {
+    expect(dueBetween({ dayOfMonth: 25, startDate: '2026-12-01', lastRunDate: '2026-12-25' }, '2026-12-22', '2027-01-31')).toEqual(['2027-01-25']);
+    expect(dueBetween({ dayOfMonth: 25, startDate: '2026-12-01', lastRunDate: '2026-12-20' }, '2026-12-22', '2027-01-31')).toEqual(['2026-12-25', '2027-01-25']);
   });
 });

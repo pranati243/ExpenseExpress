@@ -3482,6 +3482,111 @@ textarea.input {
   font-weight: 400;
 }
 
+/* Autopays */
+.coming-up {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+
+.coming-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.coming-head span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.coming-head a {
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.coming-empty {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.coming-row {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  font-size: 14px;
+}
+
+.coming-row + .coming-row {
+  border-top: 1px dashed var(--line);
+}
+
+.coming-date {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+
+.coming-label {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coming-row.in b {
+  color: var(--teal);
+}
+
+.autopay-summary .next-name {
+  font-family: var(--font-body);
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autopay-summary .owe-half b.num {
+  color: var(--ink);
+}
+
+.autopay-status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--teal-soft);
+  font-size: 13.5px;
+}
+
+.autopay-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.entry.muted-row {
+  opacity: 0.55;
+}
+
+.dot.due {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--stamp);
+}
+
+.dot.due-in {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--teal);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

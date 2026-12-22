@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
-import { db, type Trip } from '../db';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { db, type Recurring, type Trip } from '../db';
+import { dueBetween } from '../lib/recurring';
 import { summarise } from '../lib/balance';
 import { formatDay, todayISO, toISO } from '../lib/dates';
 import { formatINR, formatINRShort } from '../lib/money';
@@ -31,6 +32,7 @@ export default function Calendar() {
   const expenses = useLiveQuery(() => db.expenses.toArray(), []);
   const incomes = useLiveQuery(() => db.incomes.toArray(), []);
   const trips = useLiveQuery(() => db.trips.toArray(), []);
+  const rules = useLiveQuery(() => db.recurring.toArray(), []);
   const categories = useCategories();
   const today = todayISO();
   const [month, setMonth] = useState(() => {
@@ -61,10 +63,17 @@ export default function Calendar() {
       const c = cells.get(i.date);
       if (c && !i.adjustment) c.moneyIn += i.amount;
     }
+    // What's scheduled from today on: autopays and income not added yet.
+    const due = new Map<string, Recurring[]>();
+    const from = range.start > today ? range.start : today;
+    for (const r of rules ?? []) {
+      if (r.paused) continue;
+      for (const d of dueBetween(r, from, range.end)) due.set(d, [...(due.get(d) ?? []), r]);
+    }
     const lead = (first.getDay() + 6) % 7; // Monday first
     const maxSpend = Math.max(1, ...[...cells.values()].map((c) => c.spent));
-    return { cells: [...cells.values()], lead, maxSpend, summary: summarise(range, expenses, incomes) };
-  }, [expenses, incomes, month]);
+    return { cells: [...cells.values()], lead, maxSpend, due, summary: summarise(range, expenses, incomes) };
+  }, [expenses, incomes, month, rules, today]);
 
   const dayItems = useMemo<MoneyItem[]>(() => {
     if (!expenses || !incomes) return [];
@@ -140,6 +149,8 @@ export default function Calendar() {
               <span className="cal-dots">
                 {c.moneyIn > 0 && <i className="dot in" />}
                 {c.trips > 0 && <i className="dot trip" />}
+                {view.due.get(c.date)?.some((r) => r.kind === 'out') && <i className="dot due" />}
+                {view.due.get(c.date)?.some((r) => r.kind === 'in') && <i className="dot due-in" />}
               </span>
             </button>
           );
@@ -152,12 +163,33 @@ export default function Calendar() {
         <span>
           <i className="dot trip" /> trip spend
         </span>
+        <span>
+          <i className="dot due" /> autopay due
+        </span>
         <span>darker = spent more</span>
       </div>
 
       <div className="section-label">{selected === today ? 'Today' : formatDay(selected)}</div>
+      {(view.due.get(selected) ?? []).length > 0 && (
+        <div className="coming-up" style={{ marginTop: 0, marginBottom: 10 }}>
+          <div className="coming-head">
+            <span>Scheduled</span>
+            <Link to="/autopays">Autopays</Link>
+          </div>
+          {view.due.get(selected)!.map((r) => (
+            <div key={r.id} className={`coming-row ${r.kind}`}>
+              <span className="coming-date">{r.kind === 'in' ? 'Comes in' : 'Autopay'}</span>
+              <span className="coming-label">{r.label}</span>
+              <b className="num">
+                {r.kind === 'in' ? '+' : '−'}
+                {formatINR(r.amount)}
+              </b>
+            </div>
+          ))}
+        </div>
+      )}
       {dayItems.length === 0 ? (
-        <div className="timeline-empty small">Nothing on this day.</div>
+        (view.due.get(selected) ?? []).length === 0 && <div className="timeline-empty small">Nothing on this day.</div>
       ) : (
         <motion.div className="ledger" key={selected} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
           {dayItems.map((m) => {
