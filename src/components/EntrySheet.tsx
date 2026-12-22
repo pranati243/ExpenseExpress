@@ -10,6 +10,9 @@ import type { CategoryId } from '../lib/categories';
 import { todayISO } from '../lib/dates';
 import { INCOME_SOURCES } from '../lib/income';
 import { formatINR, parseINR, toInputString } from '../lib/money';
+import { useProfile } from '../lib/useProfile';
+import { useToday } from '../lib/useToday';
+import BalanceDateNote from './BalanceDateNote';
 import CategoryPicker from './CategoryPicker';
 import { CardIcon, CashIcon, CategoryIcon, CloseIcon, PhonePayIcon, TrashIcon } from './icons';
 import Sheet from './Sheet';
@@ -46,7 +49,7 @@ export default function EntrySheet({
   const categories = useCategories();
 
   const [kind, setKind] = useState<'out' | 'in'>(target.kind);
-  const [amount, setAmount] = useState(existing ? toInputString(existing.amount) : '');
+  const [amount, setAmount] = useState(existing ? toInputString((target.kind === 'out' && target.expense?.split?.total) || existing.amount) : '');
   const [date, setDate] = useState(existing?.date ?? defaultDate ?? todayISO());
   const [note, setNote] = useState(existing?.note ?? '');
   const ex = target.kind === 'out' ? target.expense : undefined;
@@ -54,6 +57,11 @@ export default function EntrySheet({
   const [category, setCategory] = useState<CategoryId>(ex?.category ?? (target.kind === 'out' ? target.category : undefined) ?? 'food');
   const [subtypeId, setSubtypeId] = useState<string | undefined>(ex?.subtypeId);
   const [method, setMethod] = useState<PayMethod | undefined>(ex?.method ?? ((localStorage.getItem(LAST_METHOD_KEY) as PayMethod | null) || undefined));
+  const profile = useProfile();
+  const today = useToday();
+  const setupDate = profile && !(existing && existing.createdAt < profile.setupAt) ? profile.setupDate : undefined;
+  const [inStartPick, setInStart] = useState(existing ? Boolean(existing.inStart) : true);
+  const inStart = Boolean(setupDate && date < setupDate && inStartPick) || undefined;
   const [source, setSource] = useState(inc?.source ?? 'gift');
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -92,7 +100,7 @@ export default function EntrySheet({
       if (built?.error) return setError(built.error);
       if (isRepayment) {
         // A repayment's amount belongs to its IOU; only the details change here.
-        await db.expenses.put({ ...ex!, category, subtypeId, date, note: note.trim() });
+        await db.expenses.put({ ...ex!, category, subtypeId, date, inStart, note: note.trim() });
         onSaved('Saved', false);
         return;
       }
@@ -106,6 +114,7 @@ export default function EntrySheet({
         date,
         note: note.trim(),
         split: built?.split,
+        inStart,
         createdAt,
       };
       if (!record.split) delete record.split;
@@ -119,7 +128,7 @@ export default function EntrySheet({
       const owed = built?.outcome?.owedToMe.reduce((s, x) => s + x.amount, 0) ?? 0;
       onSaved(owed ? `${formatINR(paise)} split · friends owe you ${formatINR(owed)}` : `${formatINR(paise)} · ${categories.get(category).label}`, isNew);
     } else {
-      const record: Income = { ...(inc ?? {}), id: inc?.id ?? newId(), amount: paise, date, source, note: note.trim(), createdAt };
+      const record: Income = { ...(inc ?? {}), id: inc?.id ?? newId(), amount: paise, date, source, note: note.trim(), inStart, createdAt };
       await db.incomes.put(record);
       onSaved(`+${formatINR(paise)} added`, isNew);
     }
@@ -240,6 +249,7 @@ export default function EntrySheet({
           <span>Date</span>
           <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
+        <BalanceDateNote date={date} today={today} setupDate={setupDate} inStart={inStartPick} onInStart={setInStart} />
 
         <label className="field">
           <span>Note</span>

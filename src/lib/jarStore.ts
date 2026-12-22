@@ -1,4 +1,4 @@
-import { db, newId, type Expense, type Jar } from '../db';
+import { db, newId, type Expense, type Jar, type JarMove } from '../db';
 import type { CategoryId } from './categories';
 import { todayISO } from './dates';
 
@@ -42,12 +42,17 @@ export async function buyFromJar(jar: Jar, price: number, category: CategoryId, 
   });
 }
 
+/** The jar money a purchase used, including anything left over that went back to free money. */
+export async function purchaseMoves(jarId: string, expenseId: string): Promise<JarMove[]> {
+  const moves = await db.jarMoves.where('jarId').equals(jarId).toArray();
+  return moves.filter((m) => m.expenseId === expenseId || m.note === 'Left over, back to free money');
+}
+
 /** Undoes a purchase: removes the spend and puts the money back in the jar. */
 export async function undoBuy(jar: Jar, expenseId: string): Promise<void> {
   await db.transaction('rw', [db.expenses, db.jarMoves, db.jars], async () => {
     await db.expenses.delete(expenseId);
-    const moves = await db.jarMoves.where('jarId').equals(jar.id).toArray();
-    const after = moves.filter((m) => m.expenseId === expenseId || m.note === 'Left over, back to free money');
+    const after = await purchaseMoves(jar.id, expenseId);
     await db.jarMoves.bulkDelete(after.map((m) => m.id));
     await db.jars.update(jar.id, { doneAt: undefined });
   });

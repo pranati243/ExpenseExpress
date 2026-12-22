@@ -90,6 +90,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
     e.preventDefault();
     if (!name.trim()) return setError('Give your trip a name.');
     if (!to.trim()) return setError('Where are you headed?');
+    if (!startDate || !endDate) return setError('Pick the day it starts and the day it ends.');
     if (endDate < startDate) return setError('The trip ends before it starts. Check the dates.');
     const budgetPaise = budget.trim() ? parseINR(budget) : 0;
     if (budgetPaise === null) return setError('Budget should be a number, like 25000.');
@@ -289,7 +290,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
         {editing &&
           (confirmDelete ? (
             <div className="confirm">
-              <p>Delete this trip and every expense logged in it? This can't be undone.</p>
+              <p>Delete this trip and every expense logged in it? This can't be undone. Your balance stays as it is, because that money was still spent.</p>
               <div className="row">
                 <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
                   Keep it

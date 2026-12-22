@@ -5,11 +5,12 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { db, type Recurring, type Trip } from '../db';
 import { dueBetween } from '../lib/recurring';
 import { summarise } from '../lib/balance';
-import { daysBetween, formatDay, todayISO, toISO } from '../lib/dates';
+import { daysBetween, formatDay, toISO } from '../lib/dates';
 import { formatINR, formatINRShort } from '../lib/money';
 import { itemCreated, itemId, type MoneyItem } from '../lib/moneyItems';
 import { useCategories } from '../lib/useCategories';
 import { useProfile } from '../lib/useProfile';
+import { useToday } from '../lib/useToday';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
 import CoinDrop from '../components/CoinDrop';
@@ -35,7 +36,7 @@ export default function Calendar() {
   const trips = useLiveQuery(() => db.trips.toArray(), []);
   const rules = useLiveQuery(() => db.recurring.toArray(), []);
   const categories = useCategories();
-  const today = todayISO();
+  const today = useToday();
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return { y: d.getFullYear(), m: d.getMonth() };

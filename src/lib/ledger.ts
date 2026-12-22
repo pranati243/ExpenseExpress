@@ -1,6 +1,7 @@
 // Writes that touch expenses and IOUs together. Each runs in one transaction so the two never disagree.
 
-import { db, newId, type Expense, type Iou, type IouPayment, type Trip } from '../db';
+import { db, newId, type Expense, type Iou, type IouPayment, type Jar, type JarMove, type Trip } from '../db';
+import { purchaseMoves } from './jarStore';
 import { settleSplit } from './split';
 import { todayISO } from './dates';
 import { formatINR } from './money';
@@ -83,10 +84,13 @@ export interface DeleteSnapshot {
   expense: Expense;
   /** IOUs as they were before the delete (removed ones, or one whose payment was dropped). */
   ious: Iou[];
+  /** The wishlist item this bought, and the jar money it used, as they were. */
+  jar?: Jar;
+  jarMoves?: JarMove[];
 }
 
 export async function deleteExpense(trip: Trip, expense: Expense): Promise<DeleteSnapshot> {
-  return db.transaction('rw', db.expenses, db.ious, async () => {
+  return db.transaction('rw', [db.expenses, db.ious, db.jars, db.jarMoves], async () => {
     const current = (await db.expenses.get(expense.id)) ?? expense;
     if (expense.iouId) {
       const iou = await db.ious.get(expense.iouId);
@@ -95,6 +99,15 @@ export async function deleteExpense(trip: Trip, expense: Expense): Promise<Delet
       }
       await db.expenses.delete(expense.id);
       return { expense: current, ious: iou ? [iou] : [] };
+    }
+    if (current.fromJarId) {
+      // Back on the wishlist, with the money it had saved.
+      const jar = await db.jars.get(current.fromJarId);
+      const moves = await purchaseMoves(current.fromJarId, current.id);
+      await db.jarMoves.bulkDelete(moves.map((m) => m.id));
+      if (jar) await db.jars.update(jar.id, { doneAt: undefined });
+      await db.expenses.delete(current.id);
+      return { expense: current, ious: [], jar, jarMoves: moves };
     }
     const linked = await db.ious.where('sourceExpenseId').equals(expense.id).toArray();
     const settled = linked.find((i) => i.payments.length > 0);
@@ -107,9 +120,11 @@ export async function deleteExpense(trip: Trip, expense: Expense): Promise<Delet
 
 /** Puts back what deleteExpense removed. */
 export async function restoreDeleted(snap: DeleteSnapshot): Promise<void> {
-  await db.transaction('rw', db.expenses, db.ious, async () => {
+  await db.transaction('rw', [db.expenses, db.ious, db.jars, db.jarMoves], async () => {
     await db.expenses.put(snap.expense);
     await db.ious.bulkPut(snap.ious);
+    if (snap.jar) await db.jars.put(snap.jar);
+    if (snap.jarMoves) await db.jarMoves.bulkPut(snap.jarMoves);
   });
 }
 

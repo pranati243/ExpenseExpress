@@ -1,4 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { currentBalance } from './lib/balance';
+import { todayISO } from './lib/dates';
+import { jarMoney } from './lib/jars';
 import { DEFAULT_SUBTYPES, type CategoryId, type IconName } from './lib/categories';
 
 export type WalletKind = 'cash' | 'card' | 'upi' | 'other';
@@ -88,6 +91,8 @@ export interface Expense {
   method?: PayMethod;
   /** Set when an autopay created this entry. */
   recurringId?: string;
+  /** Happened before setup and was already in the balance you typed in, so it doesn't move it again. */
+  inStart?: boolean;
   /** Bought with money saved in a jar: moves the balance, but stays out of monthly spending and the limit. */
   fromJarId?: string;
   createdAt: number;
@@ -153,6 +158,8 @@ export interface Income {
   source: string;
   note: string;
   recurringId?: string;
+  /** Came in before setup and was already in the balance you typed in. */
+  inStart?: boolean;
   /** A correction you made with "Set my balance"; moves the balance but isn't income. Can be negative. */
   adjustment?: boolean;
   createdAt: number;
@@ -335,11 +342,33 @@ export function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
 
+/**
+ * Deletes a trip with its spends and IOUs. The money was still spent, so your balance and
+ * the piggy bank that paid for it stay as they are.
+ */
 export async function deleteTrip(tripId: string): Promise<void> {
-  await db.transaction('rw', db.trips, db.expenses, db.ious, async () => {
+  await db.transaction('rw', [db.trips, db.expenses, db.ious, db.incomes, db.profile, db.jarMoves], async () => {
+    const trip = await db.trips.get(tripId);
+    const figures = async () => {
+      const [profile, expenses, incomes, ious, moves, trips] = await Promise.all([db.profile.get('me'), db.expenses.toArray(), db.incomes.toArray(), db.ious.toArray(), db.jarMoves.toArray(), db.trips.toArray()]);
+      return {
+        balance: profile ? currentBalance(profile, expenses, incomes, ious) : null,
+        inJar: trip?.fundJarId ? (jarMoney(moves, trips, expenses).get(trip.fundJarId) ?? 0) : 0,
+      };
+    };
+    const before = await figures();
     await db.expenses.where('tripId').equals(tripId).delete();
     await db.ious.where('tripId').equals(tripId).delete();
     await db.trips.delete(tripId);
+    const after = await figures();
+
+    const now = Date.now();
+    if (before.balance !== null && after.balance !== null && after.balance !== before.balance) {
+      await db.incomes.add({ id: newId(), amount: before.balance - after.balance, date: todayISO(), source: 'adjust', note: `Deleted trip: ${trip?.name ?? ''}`, adjustment: true, createdAt: now });
+    }
+    if (trip?.fundJarId && after.inJar !== before.inJar) {
+      await db.jarMoves.add({ id: newId(), jarId: trip.fundJarId, amount: before.inJar - after.inJar, date: todayISO(), note: `Spent on ${trip.name}`, createdAt: now });
+    }
   });
 }
 

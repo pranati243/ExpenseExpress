@@ -4,17 +4,18 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { db } from '../db';
 import { currentBalance, summarise } from '../lib/balance';
-import { addDaysISO, daysBetween, formatDay, formatShort, todayISO } from '../lib/dates';
+import { addDaysISO, daysBetween, formatDay, formatShort, fromISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
 import { groupItemsByDay, itemCreated, itemDate, itemId, type MoneyItem } from '../lib/moneyItems';
 import { formatPeriod, inPeriod, periodOf, shiftPeriod } from '../lib/periods';
 import { safeToSpend } from '../lib/monthly';
-import { availableBalances, jarBalances, totalInJars, tripUseByJar } from '../lib/jars';
+import { jarMoney, totalInJars } from '../lib/jars';
 import LimitCard from '../components/LimitCard';
 import PlanSheet from '../components/PlanSheet';
 import { dueBetween } from '../lib/recurring';
 import { useCategories } from '../lib/useCategories';
 import { useProfile } from '../lib/useProfile';
+import { useHour, useToday } from '../lib/useToday';
 import AnimatedAmount from '../components/AnimatedAmount';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
@@ -28,13 +29,14 @@ import { incomeSource } from '../lib/income';
 import { matches } from '../lib/search';
 import { lastBackupAt } from '../lib/prefs';
 
-function greeting(now: Date): string {
-  const h = now.getHours();
+function greeting(h: number): string {
   return h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
 export default function Home() {
   const profile = useProfile();
+  const today = useToday();
+  const hour = useHour();
   const navigate = useNavigate();
   const expenses = useLiveQuery(() => db.expenses.toArray(), []);
   const incomes = useLiveQuery(() => db.incomes.toArray(), []);
@@ -44,8 +46,8 @@ export default function Home() {
   const friendIous = useLiveQuery(() => db.ious.filter((i) => !i.tripId).toArray(), []);
   const inJars = useLiveQuery(async () => {
     const [jars, moves, trips, exps] = await Promise.all([db.jars.toArray(), db.jarMoves.toArray(), db.trips.toArray(), db.expenses.toArray()]);
-    return totalInJars(jars, availableBalances(jarBalances(moves), tripUseByJar(trips, exps)));
-  }, []) ?? 0;
+    return totalInJars(jars, jarMoney(moves, trips, exps, today));
+  }, [today]) ?? 0;
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const [query, setQuery] = useState('');
@@ -57,11 +59,8 @@ export default function Home() {
     const r = document.querySelector('.fab')?.getBoundingClientRect();
     if (r) setDrops((d) => [...d, { key: Date.now(), x: r.left + r.width / 2, y: r.top + r.height / 2 }]);
   };
-  // The time of day for the greeting, read once when the screen opens.
-  const [now] = useState(() => new Date());
   const [backupAt] = useState(() => lastBackupAt());
 
-  const today = todayISO();
   const data = useMemo(() => {
     if (!profile || !expenses || !incomes || !ious) return null;
     const period = periodOf(today, profile.payday);
@@ -70,7 +69,7 @@ export default function Home() {
       ...incomes.map((i) => ({ type: 'in' as const, i })),
     ];
     return {
-      balance: currentBalance(profile, expenses, incomes, ious),
+      balance: currentBalance(profile, expenses, incomes, ious, today),
       period,
       summary: summarise(period, expenses, incomes),
       days: groupItemsByDay(everyday),
@@ -114,7 +113,7 @@ export default function Home() {
   }
 
   // Phones can lose web-app data, so nudge for a backup once there's something worth keeping.
-  const backupDays = backupAt ? Math.floor((now.getTime() - backupAt) / 86_400_000) : null;
+  const backupDays = backupAt ? Math.floor((fromISO(today).getTime() + 86_400_000 - backupAt) / 86_400_000) : null;
   const nudgeBackup = data.count + (trips?.length ?? 0) >= 5 && (backupDays === null || backupDays >= 14);
 
   const shownDays = limitDays(data.days, 12);
@@ -152,9 +151,9 @@ export default function Home() {
       <header className="home-head">
         <div>
           <div className="home-hello">
-            {greeting(now)}, <em>{profile.name}</em>
+            {greeting(hour)}, <em>{profile.name}</em>
           </div>
-          <div className="home-date">{now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <div className="home-date">{fromISO(today).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         </div>
         <Link to="/settings" className="avatar" aria-label="Settings">
           {profile.name.trim().charAt(0).toUpperCase()}

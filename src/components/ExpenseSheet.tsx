@@ -5,6 +5,9 @@ import { addPersonTo } from '../lib/group';
 import { db, ME, newId, type Expense, type Phase, type Trip } from '../db';
 import { PHASE_LABEL, phaseForDate } from '../lib/calc';
 import type { CategoryId } from '../lib/categories';
+import { useProfile } from '../lib/useProfile';
+import { useToday } from '../lib/useToday';
+import BalanceDateNote from './BalanceDateNote';
 import CategoryPicker from './CategoryPicker';
 import SubtypePicker from './SubtypePicker';
 import { useCategories } from '../lib/useCategories';
@@ -44,6 +47,11 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
   const [date, setDate] = useState(expense?.date ?? todayISO());
   const [walletId, setWalletId] = useState<string | undefined>(expense?.walletId ?? defaultWallet);
   const [note, setNote] = useState(expense?.note ?? '');
+  const profile = useProfile();
+  const today = useToday();
+  const setupDate = profile && !(expense && expense.createdAt < profile.setupAt) ? profile.setupDate : undefined;
+  const [inStartPick, setInStart] = useState(expense ? Boolean(expense.inStart) : true);
+  const inStart = Boolean(setupDate && date < setupDate && inStartPick) || undefined;
   const [override, setOverride] = useState<Phase | undefined>(expense?.phaseOverride);
   const [splitOn, setSplitOn] = useState(Boolean(expense?.split));
   const [draft, setDraft] = useState<SplitDraft>(() => (expense?.split ? draftFromSplit(expense.split) : newDraft(trip)));
@@ -91,12 +99,13 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
       note: note.trim(),
       walletId: iPaySomething ? walletId : undefined,
       split: built?.split,
+      inStart,
       iouId: expense?.iouId,
       paid: expense?.iouId ? expense.paid : undefined,
       createdAt: expense?.createdAt ?? Date.now(),
     };
     try {
-      if (isRepayment) await db.expenses.put({ ...expense!, category, subtypeId, date, note: record.note, phaseOverride: record.phaseOverride });
+      if (isRepayment) await db.expenses.put({ ...expense!, category, subtypeId, date, inStart, note: record.note, phaseOverride: record.phaseOverride });
       else await saveExpense(trip, record);
     } catch (err) {
       return setError(err instanceof LedgerError ? err.message : 'Could not save. Try again.');
@@ -215,6 +224,8 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
             ))}
           </div>
         </div>
+
+        <BalanceDateNote date={date} today={today} setupDate={setupDate} inStart={inStartPick} onInStart={setInStart} />
 
         <label className="field">
           <span>Note</span>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Jar, JarMove } from '../db';
-import { availableBalances, jarBalances, perMonthToReach, stillNeeded, suggestSplit, totalInJars, tripUseByJar } from './jars';
+import { jarMoney, perMonthToReach, stillNeeded, suggestSplit, totalInJars, tripUseByJar } from './jars';
 import type { Expense, Trip } from '../db';
 
 const R = (r: number) => r * 100;
@@ -9,7 +9,7 @@ const move = (jarId: string, amount: number): JarMove => ({ id: Math.random().to
 
 describe('jar balances', () => {
   const moves = [move('a', 600), move('a', -100), move('b', 2000)];
-  const bal = jarBalances(moves);
+  const bal = jarMoney(moves, [], []);
 
   it('adds moves up per jar', () => {
     expect(bal.get('a')).toBe(R(500));
@@ -72,11 +72,10 @@ describe('trips paid from a jar', () => {
   it('uses up the jar by what actually left the account for that trip', () => {
     const used = tripUseByJar(trips, expenses);
     expect(used.get('piggy')).toBe(R(4200));
-    const left = availableBalances(new Map([['piggy', R(5000)]]), used);
-    expect(left.get('piggy')).toBe(R(800));
+    expect(jarMoney([move('piggy', 5000)], trips, expenses, '2026-12-22').get('piggy')).toBe(R(800));
   });
 
   it('never goes below zero once the trip costs more than was saved', () => {
-    expect(availableBalances(new Map([['piggy', R(3000)]]), tripUseByJar(trips, expenses)).get('piggy')).toBe(0);
+    expect(jarMoney([move('piggy', 3000)], trips, expenses, '2026-12-22').get('piggy')).toBe(0);
   });
 });

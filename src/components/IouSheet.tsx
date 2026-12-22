@@ -54,6 +54,7 @@ function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose
   async function record() {
     const paise = parseINR(amount);
     if (!paise) return setError('Enter an amount.');
+    if (!date) return setError('Pick a date.');
     try {
       await addPayment(trip, iou, { amount: paise, walletId, date });
       if (walletId) localStorage.setItem(lastWalletKey(trip.id), walletId);
@@ -220,6 +221,7 @@ function IouDetailsForm({
     const paise = parseINR(amount);
     if (!personId) return setError('Pick who it is.');
     if (!paise || paise <= 0) return setError('Enter an amount.');
+    if (!date) return setError('Pick a date.');
     const record: Iou = {
       id: iou?.id ?? newId(),
       tripId: trip.id || undefined,

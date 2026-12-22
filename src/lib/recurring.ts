@@ -1,7 +1,7 @@
 // Working out when monthly items (income, autopays) are due. Pure date maths; the database part is in recurringRun.ts.
 
 import type { Recurring } from '../db';
-import { addDaysISO, fromISO } from './dates';
+import { addDaysISO, fromISO, toISO } from './dates';
 import { clampDay } from './periods';
 
 /** Every due date of a monthly rule after `after` (exclusive) up to `upTo` (inclusive). */
@@ -53,4 +53,17 @@ export function dueLaterThisMonth(dayOfMonth: number, today: string): boolean {
 export function dueBetween(rule: Pick<Recurring, 'dayOfMonth' | 'startDate' | 'endDate' | 'lastRunDate'>, from: string, to: string): string[] {
   const after = rule.lastRunDate && rule.lastRunDate >= addDaysISO(from, -1) ? rule.lastRunDate : addDaysISO(from, -1);
   return dueDates(rule, after, to);
+}
+
+/**
+ * When you move a monthly rule to another day: if this month's was already added (or skipped),
+ * the new day starts next month, so it never happens twice in one month.
+ */
+export function startAfterDayChange(rule: Pick<Recurring, 'dayOfMonth' | 'startDate' | 'endDate' | 'lastRunDate'>, newDay: number): string {
+  if (newDay === rule.dayOfMonth || !rule.lastRunDate) return rule.startDate;
+  const handled = dueDates(rule, addDaysISO(rule.lastRunDate, -32), rule.lastRunDate).at(-1);
+  if (!handled) return rule.startDate;
+  const d = fromISO(handled);
+  const nextMonth = toISO(new Date(d.getFullYear(), d.getMonth() + 1, 1));
+  return nextMonth > rule.startDate ? nextMonth : rule.startDate;
 }

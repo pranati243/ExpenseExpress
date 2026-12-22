@@ -1,13 +1,7 @@
 // Jars: wishlist items and piggy banks. Their money stays in your one account, just set aside.
 
 import type { Expense, Jar, JarMove, Trip } from '../db';
-import { daysBetween, fromISO } from './dates';
-
-export function jarBalances(moves: JarMove[]): Map<string, number> {
-  const m = new Map<string, number>();
-  for (const mv of moves) m.set(mv.jarId, (m.get(mv.jarId) ?? 0) + mv.amount);
-  return m;
-}
+import { daysBetween, fromISO, todayISO } from './dates';
 
 /** How much of each jar has been used up by trips it pays for. */
 export function tripUseByJar(trips: Trip[], expenses: Expense[]): Map<string, number> {
@@ -20,10 +14,22 @@ export function tripUseByJar(trips: Trip[], expenses: Expense[]): Map<string, nu
   return used;
 }
 
-/** What's still in each jar after trips have drawn from it (never below zero). */
-export function availableBalances(balances: Map<string, number>, tripUse: Map<string, number>): Map<string, number> {
+/**
+ * What's in each jar now. Goes through money in, money out and trip spends in the order they
+ * were logged: a trip uses what its jar holds at the time and the rest comes from free money,
+ * so money added later isn't swallowed by a trip that already overspent.
+ */
+export function jarMoney(moves: JarMove[], trips: Trip[], expenses: Expense[], today = todayISO()): Map<string, number> {
+  const jarOfTrip = new Map(trips.filter((t) => t.fundJarId).map((t) => [t.id, t.fundJarId!]));
+  const events = moves.map((m) => ({ jarId: m.jarId, change: m.amount, at: m.createdAt }));
+  for (const e of expenses) {
+    const jarId = e.tripId ? jarOfTrip.get(e.tripId) : undefined;
+    // Spends dated ahead leave the jar on their day, like they leave your balance.
+    if (jarId && e.date <= today) events.push({ jarId, change: -(e.paid ?? e.amount), at: e.createdAt });
+  }
+  events.sort((a, b) => a.at - b.at);
   const out = new Map<string, number>();
-  for (const [id, b] of balances) out.set(id, Math.max(0, b - (tripUse.get(id) ?? 0)));
+  for (const { jarId, change } of events) out.set(jarId, Math.max(0, (out.get(jarId) ?? 0) + change));
   return out;
 }
 

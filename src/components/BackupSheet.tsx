@@ -15,7 +15,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   const [error, setError] = useState('');
-  const [loaded, setLoaded] = useState<{ backup: Backup; plan: ImportPlan } | null>(null);
+  const [loaded, setLoaded] = useState<{ backup: Backup; plan: ImportPlan; here: Record<'trips' | 'spends' | 'money in' | 'IOUs' | 'goals', number> } | null>(null);
   const [mode, setMode] = useState<ImportMode>('merge');
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,7 +62,8 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
     try {
       const backup = parseBackup(text);
       const here = await db.trips.toArray();
-      setLoaded({ backup, plan: planImport(backup, here) });
+      const [spends, moneyIn, ious, goals] = await Promise.all([db.expenses.count(), db.incomes.count(), db.ious.count(), db.jars.count()]);
+      setLoaded({ backup, plan: planImport(backup, here), here: { trips: here.length, spends, 'money in': moneyIn, IOUs: ious, goals } });
       setMode('merge');
       setConfirmReplace(false);
     } catch (err) {
@@ -76,9 +77,15 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
     if (f) await load(await f.text());
   }
 
+  // What a replace would clear, e.g. "2 trips, 34 spends".
+  const hereText = Object.entries(loaded?.here ?? {})
+    .filter(([, n]) => n > 0)
+    .map(([what, n]) => `${n} ${n === 1 && what !== 'money in' ? what.slice(0, -1) : what}`)
+    .join(', ');
+
   async function runImport() {
     if (!loaded) return;
-    if (mode === 'replace' && loaded.plan.removedTrips.length > 0 && !confirmReplace) {
+    if (mode === 'replace' && hereText && !confirmReplace) {
       setConfirmReplace(true);
       return;
     }
@@ -165,7 +172,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
 
               <div className="radio-list" role="radiogroup" aria-label="How to import">
                 <label className={`radio ${mode === 'merge' ? 'on' : ''}`}>
-                  <input type="radio" name="mode" checked={mode === 'merge'} onChange={() => setMode('merge')} />
+                  <input type="radio" name="mode" checked={mode === 'merge'} onChange={() => { setMode('merge'); setConfirmReplace(false); }} />
                   <span>
                     <b>Add to this device</b>
                     <small>
@@ -187,7 +194,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
               {confirmReplace && (
                 <div className="confirm">
                   <p>
-                    This deletes {plan.removedTrips.join(', ')} from this device, and it can't be undone. Export a backup of this device first if you might need them.
+                    This device has {hereText}. They'll be replaced by what's in the file, and it can't be undone. Export a backup of this device first if you might need them.
                   </p>
                 </div>
               )}

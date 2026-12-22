@@ -3,7 +3,7 @@ import { db, newId, type PayMethod, type Recurring } from '../db';
 import type { CategoryId } from '../lib/categories';
 import { formatShort, ordinal, todayISO } from '../lib/dates';
 import { formatINR, parseINR, toInputString } from '../lib/money';
-import { dueBetween, dueLaterThisMonth, ruleStartDate } from '../lib/recurring';
+import { dueBetween, dueLaterThisMonth, ruleStartDate, startAfterDayChange } from '../lib/recurring';
 import { useCategories } from '../lib/useCategories';
 import { runRecurring } from '../lib/recurringRun';
 import CategoryPicker from './CategoryPicker';
@@ -49,7 +49,7 @@ export default function AutopaySheet({ rule, onClose, onDone }: { rule?: Recurri
     if (hasEnd && !endDate) return setError('Pick when it stops, or turn off "Stops on a date".');
     const fields = { label: label.trim(), amount: paise, category, subtypeId, method, dayOfMonth: day, endDate: hasEnd ? endDate : undefined };
     if (rule) {
-      await db.recurring.update(rule.id, fields);
+      await db.recurring.update(rule.id, { ...fields, startDate: startAfterDayChange(rule, day) });
       onDone(`${fields.label} saved. Changes apply from the next payment.`);
     } else {
       const start = ruleStartDate(day, today, askPaid && paidThisMonth);

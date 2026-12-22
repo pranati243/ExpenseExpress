@@ -9,7 +9,7 @@ import { INCOME_SOURCES, incomeSource } from '../lib/income';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import { formatPeriod, periodOf } from '../lib/periods';
 import { lastBackupAt } from '../lib/prefs';
-import { nextDue } from '../lib/recurring';
+import { nextDue, startAfterDayChange } from '../lib/recurring';
 import { useProfile } from '../lib/useProfile';
 import BackupSheet from '../components/BackupSheet';
 import CategoriesSheet from '../components/CategoriesSheet';
@@ -259,7 +259,7 @@ function IncomeRuleForm({ rule, onDone }: { rule?: Recurring; onDone: (message?:
     if (!paise) return setError('Enter the amount.');
     const label = INCOME_SOURCES.find((s) => s.id === source)?.label ?? 'Income';
     if (rule) {
-      await db.recurring.update(rule.id, { source, label, amount: paise, dayOfMonth: day });
+      await db.recurring.update(rule.id, { source, label, amount: paise, dayOfMonth: day, startDate: startAfterDayChange(rule, day) });
       onDone('Saved. Changes apply from the next one.');
     } else {
       await db.recurring.add({ id: newId(), kind: 'in', source, label, amount: paise, dayOfMonth: day, startDate: addDaysISO(todayISO(), 1), createdAt: Date.now() });

@@ -177,6 +177,7 @@ function JarView({
     const v = parseINR(amount);
     if (!v || v <= 0) return setError('Enter an amount.');
     if (sign === -1 && v > balance) return setError(`There's only ${formatINR(balance)} in this jar.`);
+    if (sign === 1 && v > free) return setError(`You have ${formatINR(Math.max(0, free))} free to set aside.`);
     await addToJar(jar.id, sign * v, sign === 1 ? 'Added' : 'Taken out');
     setAmount('');
     setError('');

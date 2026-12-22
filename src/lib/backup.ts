@@ -71,6 +71,13 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const isDate = (v: unknown) => isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
+/** Older versions could save a trip with a blank date. Give it a usable one rather than reject the whole backup. */
+function repairTrip(t: unknown, fallback: string): unknown {
+  if (!isObj(t) || (isDate(t.startDate) && isDate(t.endDate))) return t;
+  const day = isDate(t.startDate) ? t.startDate : isDate(t.endDate) ? t.endDate : fallback;
+  return { ...t, startDate: isDate(t.startDate) ? t.startDate : day, endDate: isDate(t.endDate) ? t.endDate : day };
+}
+
 function checkTrip(t: unknown): t is Trip {
   return (
     isObj(t) &&
@@ -138,7 +145,9 @@ export function parseBackup(text: string): Backup {
   }
   if (!isObj(raw) || raw.kind !== BACKUP_KIND) throw new BackupError("That isn't an ExpenseExpress backup. Pick the .json file you exported.");
   if (!isInt(raw.version) || raw.version > BACKUP_VERSION) throw new BackupError('This backup is from a newer version of the app. Reload the app and try again.');
-  const { trips, expenses, ious } = raw;
+  const { expenses, ious } = raw;
+  const exported = isStr(raw.exportedAt) ? raw.exportedAt.slice(0, 10) : '';
+  const trips = Array.isArray(raw.trips) ? raw.trips.map((t) => repairTrip(t, isDate(exported) ? exported : todayISO())) : raw.trips;
   // Version 1 backups were made before you could add your own categories.
   const categories = raw.categories ?? [];
   if (!Array.isArray(trips) || !Array.isArray(expenses) || !Array.isArray(ious) || !Array.isArray(categories)) throw new BackupError('This backup is incomplete.');
@@ -164,7 +173,7 @@ export function parseBackup(text: string): Backup {
   if (expenses.some((e) => e.tripId !== undefined && !tripIds.has(e.tripId)) || ious.some((i) => i.tripId !== undefined && !tripIds.has(i.tripId))) {
     throw new BackupError('Some records in this backup belong to a trip that is missing from it.');
   }
-  return { ...(raw as unknown as Backup), categories: categories as StoredCategory[], subtypes: subtypes as StoredSubtype[] | undefined };
+  return { ...(raw as unknown as Backup), trips: trips as Trip[], categories: categories as StoredCategory[], subtypes: subtypes as StoredSubtype[] | undefined };
 }
 
 export interface ImportPlan {
@@ -202,7 +211,10 @@ export async function applyImport(backup: Backup, mode: ImportMode): Promise<voi
   await db.transaction('rw', [db.trips, db.expenses, db.ious, db.categories, db.subtypes, db.profile, db.incomes, db.recurring, db.jars, db.jarMoves, db.friends], async () => {
     const hasEveryday = backup.incomes !== undefined;
     if (mode === 'replace') {
-      await Promise.all([db.trips.clear(), db.expenses.clear(), db.ious.clear(), db.categories.clear()]);
+      await Promise.all([db.trips.clear(), db.categories.clear()]);
+      // Same for everyday spends and IOUs: a file from before they existed can't replace them.
+      await (hasEveryday ? db.expenses.clear() : db.expenses.filter((e) => Boolean(e.tripId)).delete());
+      await (backup.friends ? db.ious.clear() : db.ious.filter((i) => Boolean(i.tripId)).delete());
       // Only swap types and everyday data when the file has them; older backups keep this device's.
       if (backup.subtypes) await db.subtypes.clear();
       if (hasEveryday) await Promise.all([db.incomes.clear(), db.recurring.clear()]);
