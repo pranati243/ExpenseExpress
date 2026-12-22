@@ -16,7 +16,7 @@ const trip = (id: string, name: string) => ({
 
 const sample: Backup = {
   kind: BACKUP_KIND,
-  version: 4,
+  version: 5,
   exportedAt: '2026-12-17T10:00:00.000Z',
   trips: [trip('a', 'Goa'), trip('b', 'Manali')],
   expenses: [{ id: 'e1', tripId: 'a', amount: 5000, category: 'food', date: '2026-12-15', note: '', createdAt: 1 }],
@@ -26,6 +26,8 @@ const sample: Backup = {
   profile: { id: 'me', name: 'P', startBalance: 1000000, setupAt: 1, setupDate: '2026-12-17', payday: 5 },
   incomes: [{ id: 'in1', amount: 1000000, date: '2027-01-05', source: 'stipend', note: '', createdAt: 2 }],
   recurring: [{ id: 'r1', kind: 'in', label: 'Stipend', amount: 1000000, dayOfMonth: 5, startDate: '2026-12-18', source: 'stipend', createdAt: 1 }],
+  jars: [{ id: 'j1', kind: 'wish', name: 'Sunglasses', target: 100000, icon: 'gift', createdAt: 1 }],
+  jarMoves: [{ id: 'm1', jarId: 'j1', amount: 60000, date: '2026-12-20', note: 'Added', createdAt: 2 }],
 };
 
 describe('parseBackup', () => {
@@ -56,6 +58,12 @@ describe('parseBackup', () => {
     expect(b.incomes).toHaveLength(1);
     expect(b.recurring).toHaveLength(1);
     expect(b.profile?.payday).toBe(5);
+  });
+
+  it('carries goals and the money in them', () => {
+    const b = parseBackup(JSON.stringify(sample));
+    expect(b.jars?.[0].name).toBe('Sunglasses');
+    expect(b.jarMoves?.[0].amount).toBe(60000);
   });
 
   it('rejects a damaged monthly rule', () => {

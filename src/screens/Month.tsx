@@ -9,7 +9,10 @@ import { formatINR } from '../lib/money';
 import { monthWrap, type MonthWrap } from '../lib/monthly';
 import { formatPeriod, periodOf, shiftPeriod } from '../lib/periods';
 import { useCategories } from '../lib/useCategories';
-import { useProfile } from '../lib/useProfile';
+import { useMoney } from '../lib/useMoney';
+import SplitSavings from '../components/SplitSavings';
+import Toast from '../components/Toast';
+import { useToast } from '../components/useToast';
 import AnimatedAmount from '../components/AnimatedAmount';
 import { DayColumns, Meter, RankedBars } from '../components/charts';
 import CoinShower from '../components/CoinShower';
@@ -20,9 +23,11 @@ import { Kpi, Line, Section, ShareBlock } from '../components/WrapParts';
 export default function Month() {
   const { start } = useParams();
   const navigate = useNavigate();
-  const profile = useProfile();
-  const expenses = useLiveQuery(() => db.expenses.toArray(), []);
-  const incomes = useLiveQuery(() => db.incomes.toArray(), []);
+  const money = useMoney();
+  const profile = money.profile;
+  const expenses = money.ready ? money.expenses : undefined;
+  const incomes = money.ready ? money.incomes : undefined;
+  const { toast, show, hide } = useToast();
   const trips = useLiveQuery(() => db.trips.toArray(), []);
   const categories = useCategories();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -70,7 +75,7 @@ export default function Month() {
         Back to Home
       </button>
 
-      {celebrate && <CoinShower key={w.period.start} />}
+      {celebrate && <CoinShower key={'coins-' + w.period.start} />}
 
       <div ref={sheetRef} className="wrap-sheet">
         <MonthReceipt w={w} name={profile.name} />
@@ -202,7 +207,12 @@ export default function Month() {
         )}
       </div>
 
-      {w.entries > 0 && <ShareBlock key={w.period.start} name={`${profile.name} ${formatPeriod(w.period)}`} target={sheetRef} />}
+      {money.ready && (
+        <SplitSavings key={'split-' + w.period.start} w={w} jars={money.jars} balances={money.balances} moves={money.moves} free={money.free} onDone={show} />
+      )}
+
+      {w.entries > 0 && <ShareBlock key={'share-' + w.period.start} name={`${profile.name} ${formatPeriod(w.period)}`} target={sheetRef} />}
+      <Toast toast={toast} onHide={hide} />
     </div>
   );
 }
@@ -266,6 +276,7 @@ function MonthReceipt({ w, name }: { w: MonthWrap; name: string }) {
         <Line k="Came in" v={`+${formatINR(w.moneyIn)}`} />
         <Line k="Everyday spending" v={formatINR(w.spent)} />
         {w.trips > 0 && <Line k="Trips" v={formatINR(w.trips)} />}
+        {w.fromJars > 0 && <Line k="Bought with jar savings" v={formatINR(w.fromJars)} />}
         {hasIncome && <Line k={w.saved >= 0 ? 'Saved' : 'Short by'} v={formatINR(Math.abs(w.saved))} strong />}
       </div>
     </motion.div>

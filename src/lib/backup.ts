@@ -1,11 +1,11 @@
 // Moving data between devices: everything goes into one JSON file that the other device imports.
 
-import { db, type Expense, type Income, type Iou, type Profile, type Recurring, type StoredCategory, type StoredSubtype, type Trip } from '../db';
+import { db, type Expense, type Income, type Iou, type Jar, type JarMove, type Profile, type Recurring, type StoredCategory, type StoredSubtype, type Trip } from '../db';
 import { todayISO } from './dates';
 
 export const BACKUP_KIND = 'expenseexpress-backup';
-/** 1: trips, expenses, IOUs. 2: your own categories. 3: types inside categories. 4: everyday tracker (profile, money in, monthly rules). */
-export const BACKUP_VERSION = 4;
+/** 1: trips, expenses, IOUs. 2: your own categories. 3: types inside categories. 4: everyday tracker (profile, money in, monthly rules). 5: goals (jars). */
+export const BACKUP_VERSION = 5;
 
 export interface Backup {
   kind: typeof BACKUP_KIND;
@@ -21,10 +21,13 @@ export interface Backup {
   profile?: Profile | null;
   incomes?: Income[];
   recurring?: Recurring[];
+  /** Version 5+: wishlist items, piggy banks and the money moved into them. */
+  jars?: Jar[];
+  jarMoves?: JarMove[];
 }
 
 export async function buildBackup(): Promise<Backup> {
-  const [trips, expenses, ious, categories, subtypes, profile, incomes, recurring] = await Promise.all([
+  const [trips, expenses, ious, categories, subtypes, profile, incomes, recurring, jars, jarMoves] = await Promise.all([
     db.trips.toArray(),
     db.expenses.toArray(),
     db.ious.toArray(),
@@ -33,6 +36,8 @@ export async function buildBackup(): Promise<Backup> {
     db.profile.get('me'),
     db.incomes.toArray(),
     db.recurring.toArray(),
+    db.jars.toArray(),
+    db.jarMoves.toArray(),
   ]);
   return {
     kind: BACKUP_KIND,
@@ -46,6 +51,8 @@ export async function buildBackup(): Promise<Backup> {
     profile: profile ?? null,
     incomes,
     recurring,
+    jars,
+    jarMoves,
   };
 }
 
@@ -93,6 +100,14 @@ function checkRecurring(r: unknown): r is Recurring {
   return isObj(r) && isStr(r.id) && (r.kind === 'in' || r.kind === 'out') && isInt(r.amount) && isInt(r.dayOfMonth) && isDate(r.startDate);
 }
 
+function checkJar(j: unknown): j is Jar {
+  return isObj(j) && isStr(j.id) && (j.kind === 'wish' || j.kind === 'piggy') && isStr(j.name);
+}
+
+function checkJarMove(m: unknown): m is JarMove {
+  return isObj(m) && isStr(m.id) && isStr(m.jarId) && isInt(m.amount) && isDate(m.date);
+}
+
 function checkProfile(p: unknown): p is Profile {
   return isObj(p) && p.id === 'me' && isStr(p.name) && isInt(p.startBalance) && isInt(p.payday);
 }
@@ -133,7 +148,9 @@ export function parseBackup(text: string): Backup {
     !(subtypes ?? []).every(checkSubtype) ||
     (raw.incomes !== undefined && (!Array.isArray(raw.incomes) || !raw.incomes.every(checkIncome))) ||
     (raw.recurring !== undefined && (!Array.isArray(raw.recurring) || !raw.recurring.every(checkRecurring))) ||
-    (raw.profile != null && !checkProfile(raw.profile))
+    (raw.profile != null && !checkProfile(raw.profile)) ||
+    (raw.jars !== undefined && (!Array.isArray(raw.jars) || !raw.jars.every(checkJar))) ||
+    (raw.jarMoves !== undefined && (!Array.isArray(raw.jarMoves) || !raw.jarMoves.every(checkJarMove)))
   ) {
     throw new BackupError('Some records in this backup are damaged, so nothing was imported.');
   }
@@ -177,13 +194,14 @@ export type ImportMode = 'merge' | 'replace';
  * replace: this device ends up with exactly what's in the file.
  */
 export async function applyImport(backup: Backup, mode: ImportMode): Promise<void> {
-  await db.transaction('rw', [db.trips, db.expenses, db.ious, db.categories, db.subtypes, db.profile, db.incomes, db.recurring], async () => {
+  await db.transaction('rw', [db.trips, db.expenses, db.ious, db.categories, db.subtypes, db.profile, db.incomes, db.recurring, db.jars, db.jarMoves], async () => {
     const hasEveryday = backup.incomes !== undefined;
     if (mode === 'replace') {
       await Promise.all([db.trips.clear(), db.expenses.clear(), db.ious.clear(), db.categories.clear()]);
       // Only swap types and everyday data when the file has them; older backups keep this device's.
       if (backup.subtypes) await db.subtypes.clear();
       if (hasEveryday) await Promise.all([db.incomes.clear(), db.recurring.clear()]);
+      if (backup.jars) await Promise.all([db.jars.clear(), db.jarMoves.clear()]);
       if (backup.profile) await db.profile.put(backup.profile);
     } else {
       // A trip's records come over as a set, so anything deleted on the other device goes here too.
@@ -199,6 +217,8 @@ export async function applyImport(backup: Backup, mode: ImportMode): Promise<voi
     if (backup.subtypes) await db.subtypes.bulkPut(backup.subtypes);
     if (backup.incomes) await db.incomes.bulkPut(backup.incomes);
     if (backup.recurring) await db.recurring.bulkPut(backup.recurring);
+    if (backup.jars) await db.jars.bulkPut(backup.jars);
+    if (backup.jarMoves) await db.jarMoves.bulkPut(backup.jarMoves);
     // Adding to a device that hasn't been set up yet: take the file's setup (name, balance, payday).
     if (mode === 'merge' && backup.profile && !(await db.profile.get('me'))) await db.profile.put(backup.profile);
   });

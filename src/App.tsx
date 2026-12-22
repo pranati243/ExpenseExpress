@@ -7,6 +7,7 @@ import Calendar from './screens/Calendar';
 import Settings from './screens/Settings';
 import Autopays from './screens/Autopays';
 import Month from './screens/Month';
+import Goals from './screens/Goals';
 import Onboarding from './screens/Onboarding';
 import RecurringRunner from './components/RecurringRunner';
 import TripForm from './screens/TripForm';
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/trips" element={<Trips />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/autopays" element={<Autopays />} />
+          <Route path="/goals" element={<Goals />} />
           <Route path="/month" element={<Month />} />
           <Route path="/month/:start" element={<Month />} />
           <Route path="/trip/new" element={<TripForm />} />

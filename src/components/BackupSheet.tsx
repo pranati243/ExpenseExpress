@@ -167,6 +167,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
                   {plan.ious === 1 ? '' : 's'}
                   {plan.categories > 0 ? `, ${plan.categories} of your own categor${plan.categories === 1 ? 'y' : 'ies'}` : ''}
                   {loaded.backup.incomes?.length ? `, ${loaded.backup.incomes.length} money in` : ''}
+                  {loaded.backup.jars?.length ? `, ${loaded.backup.jars.length} goal${loaded.backup.jars.length === 1 ? '' : 's'}` : ''}
                   {loaded.backup.expenses.some((e) => !e.tripId) ? `, ${loaded.backup.expenses.filter((e) => !e.tripId).length} everyday spends` : ''}
                 </div>
                 {plan.newTrips.length > 0 && <PlanLine label="New here" names={plan.newTrips} />}

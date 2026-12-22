@@ -105,7 +105,7 @@ describe('summarise', () => {
       { id: 'a', amount: R(10000), date: '2026-12-05', source: 'stipend', note: '', createdAt: 1 },
       { id: 'b', amount: R(-300), date: '2026-12-06', source: 'adjust', note: '', adjustment: true, createdAt: 1 },
     ];
-    expect(summarise(period, expenses, incomes)).toEqual({ moneyIn: R(10000), spent: R(600), trips: R(4000), net: R(5400) });
+    expect(summarise(period, expenses, incomes)).toEqual({ moneyIn: R(10000), spent: R(600), trips: R(4000), fromJars: 0, net: R(5400) });
   });
 });
 

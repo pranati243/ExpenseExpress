@@ -86,6 +86,39 @@ export interface Expense {
   method?: PayMethod;
   /** Set when an autopay created this entry. */
   recurringId?: string;
+  /** Bought with money saved in a jar: moves the balance, but stays out of monthly spending and the limit. */
+  fromJarId?: string;
+  createdAt: number;
+}
+
+export type JarKind = 'wish' | 'piggy';
+
+/** Money set aside inside your one account: a wishlist item or a long-term piggy bank. */
+export interface Jar {
+  id: string;
+  kind: JarKind;
+  name: string;
+  /** Price (wishlist) or goal (piggy bank) in paise; a piggy bank may have none. */
+  target?: number;
+  /** Piggy banks: when you'd like to reach the goal. */
+  targetDate?: string;
+  icon: IconName;
+  /** When a wishlist item was bought. */
+  doneAt?: number;
+  createdAt: number;
+}
+
+/** Money put into (+) or taken out of (−) a jar. */
+export interface JarMove {
+  id: string;
+  jarId: string;
+  amount: number;
+  date: string;
+  note: string;
+  /** Set when this came from splitting a month's savings, so that month shows as split. */
+  periodStart?: string;
+  /** Set when the money went on buying the item. */
+  expenseId?: string;
   createdAt: number;
 }
 
@@ -202,6 +235,8 @@ export const db = new Dexie('ExpenseExpress') as Dexie & {
   profile: EntityTable<Profile, 'id'>;
   incomes: EntityTable<Income, 'id'>;
   recurring: EntityTable<Recurring, 'id'>;
+  jars: EntityTable<Jar, 'id'>;
+  jarMoves: EntityTable<JarMove, 'id'>;
 };
 
 db.version(1).stores({
@@ -248,6 +283,19 @@ db.version(5)
   .upgrade(async (tx) => {
     if ((await tx.table('subtypes').count()) === 0) await tx.table('subtypes').bulkPut(seedSubtypes());
   });
+
+db.version(6).stores({
+  trips: 'id, createdAt',
+  expenses: 'id, tripId, date, [tripId+date], iouId, category, subtypeId, createdAt, recurringId, fromJarId',
+  ious: 'id, tripId, personId, sourceExpenseId, category',
+  categories: 'id, createdAt',
+  subtypes: 'id, categoryId, createdAt',
+  profile: 'id',
+  incomes: 'id, date, createdAt, recurringId',
+  recurring: 'id, kind, createdAt',
+  jars: 'id, kind, createdAt',
+  jarMoves: 'id, jarId, date, periodStart',
+});
 
 // Fresh installs get them when the database is first created.
 db.on('populate', (tx) => {

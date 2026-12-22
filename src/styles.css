@@ -3794,6 +3794,209 @@ textarea.input {
   color: inherit;
 }
 
+/* Goals and jars */
+.free-line {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(244, 236, 218, 0.8);
+  text-decoration: none;
+}
+
+.free-line b {
+  color: #fff;
+}
+
+.goals-summary .owe-half b.num {
+  font-size: 24px;
+}
+
+.goals-summary .owe-half:not(.in) b {
+  color: var(--ink);
+}
+
+.goals-summary b.neg {
+  color: var(--stamp) !important;
+}
+
+.goal-empty {
+  width: 100%;
+  padding: 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: left;
+}
+
+.wish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.wish-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.wish-card.full {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 3px rgba(227, 178, 60, 0.25);
+}
+
+.wish-card b {
+  font-size: 14.5px;
+}
+
+.wish-card .num {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wish-card small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.meter.thin {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--paper-2);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.meter.thin span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gold);
+}
+
+.ready-tag {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+  background: var(--gold-soft);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.piggy-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  text-align: left;
+  background: var(--card);
+}
+
+.piggy-row + .piggy-row {
+  border-top: 1px dashed var(--line);
+}
+
+.piggy-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.piggy-main small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.piggy-amt {
+  font-weight: 700;
+}
+
+.jar-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.jar-hero-amt {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.buy-btn {
+  font-size: 17px;
+}
+
+.pay-row b.plus {
+  color: var(--teal);
+}
+
+.entry-tag.jar-tag {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+.split-card {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1.5px solid var(--gold);
+}
+
+.split-card h2 {
+  font-size: 18px;
+}
+
+.split-row {
+  display: grid;
+  grid-template-columns: 40px 1fr 120px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.split-row .money-input .input {
+  height: 40px;
+}
+
+.split-left {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 6px 0 10px;
+}
+
+.split-done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--teal-soft);
+  font-size: 14px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

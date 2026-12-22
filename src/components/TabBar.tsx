@@ -14,11 +14,20 @@ const CalendarIcon = () => (
   </svg>
 );
 
+const JarIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M8 3.5h8M7.5 3.5V6M16.5 3.5V6" />
+    <path d="M6 7.5A1.5 1.5 0 0 1 7.5 6h9A1.5 1.5 0 0 1 18 7.5V18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V7.5Z" />
+    <circle cx="12" cy="14" r="2.6" />
+  </svg>
+);
+
 /** Bottom navigation for the main screens. */
 export default function TabBar() {
   const tabs = [
     { to: '/', label: 'Home', icon: <HomeIcon />, end: true },
     { to: '/calendar', label: 'Calendar', icon: <CalendarIcon />, end: false },
+    { to: '/goals', label: 'Goals', icon: <JarIcon />, end: false },
     { to: '/trips', label: 'Trips', icon: <PlaneIcon size={22} className="tilt" />, end: false },
   ];
   return (

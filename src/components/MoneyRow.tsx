@@ -60,6 +60,7 @@ export default function MoneyRow({
           {e.note || type?.label || c.label}
         </span>
         <span className="entry-sub">{bits.join(' · ')}</span>
+        {e.fromJarId && <span className="entry-tag jar-tag">From your savings</span>}
         {trip && (
           <span className="entry-tag trip-tag">
             <TravelIcon mode={trip.mode} size={12} /> {trip.name}

@@ -16,6 +16,9 @@ export interface MonthWrap {
   /** Everyday spending (counts toward the limit). */
   spent: number;
   trips: number;
+  /** Bought with jar savings (not counted in spending or saved). */
+  fromJars: number;
+  jarBuys: Expense[];
   /** moneyIn minus spending and trips; negative means more went out than came in. */
   saved: number;
   limit: number | null;
@@ -35,7 +38,8 @@ export interface MonthWrap {
 }
 
 export function monthWrap(period: Period, profile: Profile, expenses: Expense[], incomes: Income[], today: string): MonthWrap {
-  const everyday = expenses.filter((e) => !e.tripId && inPeriod(e.date, period));
+  const everyday = expenses.filter((e) => !e.tripId && !e.fromJarId && inPeriod(e.date, period));
+  const jarBuys = expenses.filter((e) => e.fromJarId && inPeriod(e.date, period));
   const tripSpends = expenses.filter((e) => e.tripId && inPeriod(e.date, period));
   const ins = incomes.filter((i) => !i.adjustment && inPeriod(i.date, period));
 
@@ -71,7 +75,7 @@ export function monthWrap(period: Period, profile: Profile, expenses: Expense[],
   for (const e of tripSpends) tripMap.set(e.tripId!, (tripMap.get(e.tripId!) ?? 0) + e.amount);
 
   const prev = shiftPeriod(period, profile.payday, -1);
-  const prevSpent = expenses.filter((e) => !e.tripId && inPeriod(e.date, prev)).reduce((s, e) => s + e.amount, 0);
+  const prevSpent = expenses.filter((e) => !e.tripId && !e.fromJarId && inPeriod(e.date, prev)).reduce((s, e) => s + e.amount, 0);
 
   return {
     period,
@@ -80,6 +84,8 @@ export function monthWrap(period: Period, profile: Profile, expenses: Expense[],
     moneyIn,
     spent,
     trips,
+    fromJars: jarBuys.reduce((s, e) => s + e.amount, 0),
+    jarBuys,
     saved: moneyIn - spent - trips,
     limit,
     limitLeft: limit === null ? null : limit - spent,
@@ -109,7 +115,7 @@ export interface SafeToSpend {
 }
 
 export function safeToSpend(limit: number, period: Period, expenses: Expense[], rules: Recurring[], today: string): SafeToSpend {
-  const spent = expenses.filter((e) => !e.tripId && inPeriod(e.date, period)).reduce((s, e) => s + e.amount, 0);
+  const spent = expenses.filter((e) => !e.tripId && !e.fromJarId && inPeriod(e.date, period)).reduce((s, e) => s + e.amount, 0);
   const upcoming = rules
     .filter((r) => r.kind === 'out' && !r.paused)
     .reduce((s, r) => s + dueBetween(r, today, period.end).length * r.amount, 0);

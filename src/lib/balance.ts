@@ -26,6 +26,8 @@ export interface PeriodSummary {
   spent: number;
   /** Spending on trips in the period, kept apart from the monthly limit. */
   trips: number;
+  /** Things bought with money saved in jars; also kept apart. */
+  fromJars: number;
   /** moneyIn minus everyday spending and trips. */
   net: number;
 }
@@ -34,11 +36,13 @@ export function summarise(period: Period, expenses: Expense[], incomes: Income[]
   let moneyIn = 0;
   let spent = 0;
   let trips = 0;
+  let fromJars = 0;
   for (const i of incomes) if (!i.adjustment && inPeriod(i.date, period)) moneyIn += i.amount;
   for (const e of expenses) {
     if (!inPeriod(e.date, period)) continue;
     if (e.tripId) trips += e.amount;
+    else if (e.fromJarId) fromJars += e.amount;
     else spent += e.amount;
   }
-  return { moneyIn, spent, trips, net: moneyIn - spent - trips };
+  return { moneyIn, spent, trips, fromJars, net: moneyIn - spent - trips };
 }

@@ -9,6 +9,7 @@ import { formatINR } from '../lib/money';
 import { groupItemsByDay, itemId, type MoneyItem } from '../lib/moneyItems';
 import { formatPeriod, inPeriod, periodOf, shiftPeriod } from '../lib/periods';
 import { safeToSpend } from '../lib/monthly';
+import { jarBalances, totalInJars } from '../lib/jars';
 import LimitCard from '../components/LimitCard';
 import PlanSheet from '../components/PlanSheet';
 import { dueBetween } from '../lib/recurring';
@@ -34,6 +35,10 @@ export default function Home() {
   const incomes = useLiveQuery(() => db.incomes.toArray(), []);
   const ious = useLiveQuery(() => db.ious.toArray(), []);
   const rules = useLiveQuery(() => db.recurring.toArray(), []);
+  const inJars = useLiveQuery(async () => {
+    const [jars, moves] = await Promise.all([db.jars.toArray(), db.jarMoves.toArray()]);
+    return totalInJars(jars, jarBalances(moves));
+  }, []) ?? 0;
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
@@ -100,6 +105,11 @@ export default function Home() {
           <Coin size={28} />
         </div>
         <AnimatedAmount value={data.balance} className={`balance-big ${data.balance < 0 ? 'neg' : ''}`} />
+        {inJars > 0 && (
+          <Link to="/goals" className="free-line">
+            Free to spend <b className="num">{formatINR(data.balance - inJars)}</b> · {formatINR(inJars)} in jars
+          </Link>
+        )}
         <div className="period-label">{formatPeriod(data.period)}</div>
         <div className="period-stats">
           <div>

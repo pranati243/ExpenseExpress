@@ -57,7 +57,7 @@ export default function Calendar() {
       const c = cells.get(e.date);
       if (!c) continue;
       if (e.tripId) c.trips += e.amount;
-      else c.spent += e.amount;
+      else if (!e.fromJarId) c.spent += e.amount;
     }
     for (const i of incomes) {
       const c = cells.get(i.date);
