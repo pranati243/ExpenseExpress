@@ -3,28 +3,47 @@ export type CategoryId = string;
 
 export type BuiltinCategoryId = 'transport' | 'stay' | 'food' | 'activities' | 'shopping' | 'docs' | 'gear' | 'misc';
 
-/** Icons you can pick for your own categories and types. */
-export const ICON_CHOICES = [
-  'plane',
-  'train',
-  'bus',
-  'car',
-  'taxi',
-  'auto',
-  'bike',
-  'fuel',
-  'parking',
-  'boat',
-  'gift',
-  'health',
-  'camera',
+/** Everyday icons for your own categories, types and goals. */
+export const GENERAL_ICONS = [
+  'home',
+  'basket',
   'coffee',
+  'cake',
+  'shirt',
+  'scissors',
+  'health',
+  'dumbbell',
+  'book',
+  'gradcap',
+  'laptop',
   'phone',
+  'wifi',
+  'bulb',
+  'drop',
+  'hammer',
+  'film',
+  'music',
+  'game',
+  'cricket',
+  'camera',
+  'gift',
+  'heart',
+  'star',
+  'paw',
+  'plant',
+  'umbrella',
   'receipt',
+  'bank',
+  'briefcase',
+  'card',
+  'jar',
 ] as const;
+/** Getting around: offered first for types inside Transport, tucked away elsewhere. */
+export const TRANSPORT_ICONS = ['plane', 'train', 'bus', 'car', 'taxi', 'auto', 'bike', 'fuel', 'parking', 'boat'] as const;
+export type PickableIcon = (typeof GENERAL_ICONS)[number] | (typeof TRANSPORT_ICONS)[number];
 /** Icons used for money coming in. */
 export type IncomeIconName = 'pouch' | 'bank' | 'briefcase' | 'refund';
-export type IconName = BuiltinCategoryId | (typeof ICON_CHOICES)[number] | IncomeIconName;
+export type IconName = BuiltinCategoryId | PickableIcon | IncomeIconName;
 
 export interface Category {
   id: CategoryId;

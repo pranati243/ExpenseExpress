@@ -1,9 +1,9 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { ICON_CHOICES, type IconName, type Subtype } from '../lib/categories';
+import { type IconName, type Subtype } from '../lib/categories';
 import { addSubtype, deleteSubtype, subtypeUsage, updateSubtype } from '../lib/categoryStore';
-import { ICON_LABEL } from '../lib/iconLabels';
 import { CategoryIcon } from './icons';
+import IconPicker from './IconPicker';
 
 /** Add a type to a category, or rename / re-icon / delete one. */
 export default function SubtypeEditor({
@@ -23,7 +23,7 @@ export default function SubtypeEditor({
   onCancel: () => void;
 }) {
   const [label, setLabel] = useState(subtype?.label ?? '');
-  const [icon, setIcon] = useState<IconName>(subtype?.icon ?? 'receipt');
+  const [icon, setIcon] = useState<IconName>(subtype?.icon ?? (categoryId === 'transport' ? 'car' : 'receipt'));
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState<number | null>(null);
 
@@ -55,20 +55,14 @@ export default function SubtypeEditor({
               setLabel(e.target.value);
               setError('');
             }}
-            placeholder="e.g. Metro, Shikara, Toy train"
+            placeholder={categoryId === 'transport' ? 'e.g. Metro, Shikara, Toy train' : 'e.g. Groceries, Chai, Haircut'}
             aria-label="Type name"
             maxLength={22}
             autoComplete="off"
           />
         </div>
 
-        <div className="icon-picks" role="radiogroup" aria-label="Icon">
-          {ICON_CHOICES.map((name) => (
-            <button type="button" key={name} role="radio" aria-checked={icon === name} aria-label={ICON_LABEL[name]} className="icon-pick" onClick={() => setIcon(name)}>
-              <CategoryIcon icon={name} size={20} />
-            </button>
-          ))}
-        </div>
+        <IconPicker value={icon} onChange={setIcon} transportFirst={categoryId === 'transport'} />
 
         {error && <div className="error">{error}</div>}
 

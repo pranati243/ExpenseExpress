@@ -1,14 +1,14 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { db, newId, type Jar, type JarKind, type JarMove } from '../db';
-import { ICON_CHOICES, type CategoryId, type IconName } from '../lib/categories';
+import { type CategoryId, type IconName } from '../lib/categories';
 import { formatShort, todayISO } from '../lib/dates';
-import { ICON_LABEL } from '../lib/iconLabels';
 import { addToJar, buyFromJar, deleteJar, undoBuy } from '../lib/jarStore';
 import { monthsLabel, perMonthToReach, stillNeeded } from '../lib/jars';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import CategoryPicker from './CategoryPicker';
 import { CategoryIcon, CloseIcon, TrashIcon } from './icons';
+import IconPicker from './IconPicker';
 import Sheet from './Sheet';
 
 type Mode = 'view' | 'edit' | 'buy';
@@ -107,13 +107,7 @@ function JarForm({ jar, kind: presetKind, onClose, onDone }: { jar?: Jar; kind?:
         )}
         <div className="field">
           <span className="field-label">Icon</span>
-          <div className="icon-picks" role="radiogroup" aria-label="Icon">
-            {ICON_CHOICES.map((n) => (
-              <button type="button" key={n} role="radio" aria-checked={icon === n} aria-label={ICON_LABEL[n]} className="icon-pick" onClick={() => setIcon(n)}>
-                <CategoryIcon icon={n} size={20} />
-              </button>
-            ))}
-          </div>
+          <IconPicker value={icon} onChange={setIcon} />
         </div>
         {error && <div className="error">{error}</div>}
         {confirmDelete ? (

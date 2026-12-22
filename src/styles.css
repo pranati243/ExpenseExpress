@@ -2858,6 +2858,14 @@ textarea.input {
   gap: 4px;
 }
 
+.icon-more {
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
 .icon-pick {
   aspect-ratio: 1;
   display: grid;

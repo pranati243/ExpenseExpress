@@ -444,3 +444,241 @@ export const SuitcaseObject = (p: ObjectProps) => (
     <circle cx="16" cy="18.8" r="4" fill={POP} />
   </Obj>
 );
+
+/* ---------- Everyday things, for your own categories, types and goals ---------- */
+
+/** Groceries: a shopping basket with greens on top. */
+export const BasketObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M9 13q-1-7 3.5-9 3.5 3 2.5 9Z" fill="#5fb246" />
+    <circle cx="20" cy="9.5" r="5" fill={POP} />
+    <path d="M4 14h24l-2.5 13.5q-.4 2-2.4 2H8.9q-2 0-2.4-2Z" />
+    <path d="M22.5 14H28l-2.5 13.5q-.4 2-2.4 2H20Z" {...shade} />
+    <path d="M11 19.5v5.5M16 19.5v5.5M21 19.5v5.5" stroke={CUT} strokeWidth="2.1" {...line} />
+    <rect x="2" y="12" width="28" height="4" rx="2" fill={INK} />
+  </Obj>
+);
+
+/** Celebrations: a cake with one candle. */
+export const CakeObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M16 1.5q3.2 3.6 0 6-3.2-2.4 0-6Z" fill={POP} />
+    <rect x="14.8" y="7.5" width="2.4" height="6" fill={INK} />
+    <path d="M5 27V16q0-3 3-3h16q3 0 3 3v11Z" />
+    <path d="M22 13h2q3 0 3 3v11h-5Z" {...shade} />
+    <path d="M5 16q0-3 3-3h16q3 0 3 3v2q-1.8 3.5-3.7 0-1.8 3.5-3.6 0-1.9 3.5-3.7 0-1.8 3.5-3.7 0-1.8 3.5-3.6 0-1.9 3.5-3.7 0Z" fill={CUT} />
+    <rect x="2" y="26" width="28" height="3.8" rx="1.9" fill={INK} />
+  </Obj>
+);
+
+/** Clothes: a T-shirt. */
+export const ShirtObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M11 4 3 8.5q-1.5 1-.8 2.6L5 17l4-1.5V27q0 2 2 2h10q2 0 2-2V15.5l4 1.5 2.8-5.9q.7-1.6-.8-2.6L21 4q-5 4-10 0Z" />
+    <path d="M21 4l8 4.5q1.5 1 .8 2.6L27 17l-4-1.5V27q0 2-2 2h-2.5V5.5Q20 5 21 4Z" {...shade} />
+    <path d="M11 4q5 4 10 0" stroke={INK} strokeWidth="2.2" {...line} />
+    <path d="M9.5 19.5h13" stroke={POP} strokeWidth="3" />
+    <path d="M9.5 23.5h13" stroke={CUT} strokeWidth="1.8" />
+  </Obj>
+);
+
+/** Grooming: scissors. */
+export const ScissorsObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M9 2.5q-2.5 2-.5 5.5l8.8 14 3-2Z" fill={INK} />
+    <path d="M23 2.5q2.5 2 .5 5.5l-8.8 14-3-2Z" />
+    <circle cx="9" cy="24.5" r="4" fill="none" stroke="currentColor" strokeWidth="3" />
+    <circle cx="23" cy="24.5" r="4" fill="none" stroke="currentColor" strokeWidth="3" />
+    <circle cx="16" cy="15.3" r="1.7" fill={POP} />
+  </Obj>
+);
+
+/** Fitness: a dumbbell. */
+export const DumbbellObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <rect x="8" y="14" width="16" height="4" fill={INK} />
+    <rect x="1" y="12" width="4" height="8" rx="1.8" fill={POP} />
+    <rect x="27" y="12" width="4" height="8" rx="1.8" fill={POP} />
+    <rect x="4" y="7" width="7" height="18" rx="2.5" />
+    <rect x="21" y="7" width="7" height="18" rx="2.5" />
+    <path d="M8.5 7q2.5 0 2.5 2.5v13q0 2.5-2.5 2.5ZM25.5 7q2.5 0 2.5 2.5v13q0 2.5-2.5 2.5Z" {...shade} />
+  </Obj>
+);
+
+/** Reading: a book with a ribbon. */
+export const BookObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M6 25V6q0-4 4-4h16v24H10q-4 0-4 2Z" />
+    <path d="M6 6q0-4 4-4h1v24h-1q-4 0-4 2Z" {...shade} />
+    <path d="M26 25.5H9.5a2.3 2.3 0 0 0 0 4.5H26Z" fill={CUT} />
+    <path d="M26 25.5H9.5a2.3 2.3 0 0 0 0 4.5H26" stroke={INK} strokeWidth="1.8" {...line} />
+    <path d="M15 8.5h7M15 12.5h5" stroke={CUT} strokeWidth="2.1" {...line} />
+    <path d="M19.5 25.5h4V32l-2-1.6-2 1.6Z" fill={POP} />
+  </Obj>
+);
+
+/** Studies: a graduation cap. */
+export const GradCapObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M7.5 14v8.5q0 4 8.5 4t8.5-4V14Z" fill={INK} />
+    <path d="M16 4.5 31 12 16 19.5 1 12Z" />
+    <path d="M16 4.5 31 12 16 19.5Z" {...shade} />
+    <path d="M16 12q8 .5 11.5 3v7" stroke={POP} strokeWidth="2.2" {...line} />
+    <path d="M25.5 21.5h4l.6 6h-5.2Z" fill={POP} />
+  </Obj>
+);
+
+/** Electronics: a laptop. */
+export const LaptopObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <rect x="4.5" y="5" width="23" height="18" rx="2.5" />
+    <rect x="7.5" y="8" width="17" height="12" rx="1" fill={CUT} />
+    <path d="M10.5 12h7M10.5 16h4" stroke="currentColor" strokeWidth="2" {...line} />
+    <circle cx="20.5" cy="15.8" r="2.2" fill={POP} />
+    <path d="M1 23h30v1.5q0 3-3 3H4q-3 0-3-3Z" fill={INK} />
+  </Obj>
+);
+
+/** Internet: a router with signal. */
+export const WifiObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M9.5 9.5a9.2 9.2 0 0 1 13 0" stroke={POP} strokeWidth="2.6" {...line} />
+    <path d="M12.7 13.2a4.7 4.7 0 0 1 6.6 0" stroke={POP} strokeWidth="2.6" {...line} />
+    <path d="M6 18V6M26 18V6" stroke={INK} strokeWidth="2.5" {...line} />
+    <rect x="2.5" y="17.5" width="27" height="10" rx="3" />
+    <path d="M23 17.5h3.5q3 0 3 3v4q0 3-3 3H23Z" {...shade} />
+    <circle cx="8" cy="22.5" r="1.6" fill={CUT} />
+    <circle cx="13" cy="22.5" r="1.6" fill={CUT} />
+    <rect x="6" y="27" width="4" height="2.5" fill={INK} />
+    <rect x="22" y="27" width="4" height="2.5" fill={INK} />
+  </Obj>
+);
+
+/** Electricity: a light bulb. */
+export const BulbObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M16 1.5a10 10 0 0 1 6 18q-1.5 1.3-1.5 3h-9q0-1.7-1.5-3a10 10 0 0 1 6-18Z" />
+    <path d="M19 2a10 10 0 0 1 3 17.5q-1.5 1.3-1.5 3H17Q23 13 19 2Z" {...shade} />
+    <path d="M17.5 6 12 13h3.5l-1 5.5 5.5-7h-3.5Z" fill={POP} />
+    <path d="M11.5 22.5h9v4q0 3.5-3.5 3.5h-2q-3.5 0-3.5-3.5Z" fill={INK} />
+    <path d="M12.5 26h7" stroke={CUT} strokeWidth="1.5" {...line} />
+  </Obj>
+);
+
+/** Water: a drop. */
+export const DropObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M16 1.5q10 11.5 10 18a10 10 0 0 1-20 0q0-6.5 10-18Z" />
+    <path d="M16 1.5q10 11.5 10 18a10 10 0 0 1-12 9.8Q26 21 16 1.5Z" {...shade} />
+    <path d="M10.2 19.5q.3 4 3.8 5.5" stroke={CUT} strokeWidth="2.4" {...line} />
+  </Obj>
+);
+
+/** Repairs: a hammer. */
+export const HammerObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <g transform="rotate(38 16 16)">
+      <rect x="13.8" y="9" width="4.6" height="22" rx="2.3" />
+      <path d="M13.8 21h4.6v7.7q0 2.3-2.3 2.3t-2.3-2.3Z" fill={POP} />
+      <path d="M6 3.5h15q4.5 0 6.5 5-3.5-1.5-6.5 1.5H6Z" fill={INK} />
+      <rect x="4" y="2.5" width="4.5" height="8.5" rx="1.2" fill={INK} />
+    </g>
+  </Obj>
+);
+
+/** Films and subscriptions: a clapperboard. */
+export const FilmObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M3 13h26v13.5q0 3-3 3H6q-3 0-3-3Z" />
+    <path d="M24 13h5v13.5q0 3-3 3h-2Z" {...shade} />
+    <path d="m13 17 7.5 4.3-7.5 4.2Z" fill={POP} />
+    <path d="m2.5 8 24-5.5 1.2 4.7-24 5.5Z" fill={INK} />
+    <path d="m8.5 6.7 3.7 3.9M15.5 5l3.7 4M22 3.5l3.7 4" stroke={CUT} strokeWidth="2.2" />
+  </Obj>
+);
+
+/** Music: a pair of notes. */
+export const MusicObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M11 25V6l16-3.5V22" stroke="currentColor" strokeWidth="3" {...line} />
+    <path d="M9.5 5.5 28.5 1.3v6.5L9.5 12Z" />
+    <ellipse cx="7.8" cy="25.3" rx="5" ry="4" fill={INK} transform="rotate(-15 7.8 25.3)" />
+    <ellipse cx="23.8" cy="22.3" rx="5" ry="4" fill={POP} transform="rotate(-15 23.8 22.3)" />
+  </Obj>
+);
+
+/** Games: a controller. */
+export const GameObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M9.5 8h13q5 0 6.5 7l1.5 7.5q.7 4-2.5 4.5-2 .3-3.7-2L22 22H10l-2.3 3Q6 27.3 4 27 .8 26.5 1.5 22.5L3 15q1.5-7 6.5-7Z" />
+    <path d="M22.5 8q5 0 6.5 7l1.5 7.5q.7 4-2.5 4.5-2 .3-3.7-2Q27 16 20 8Z" {...shade} />
+    <path d="M10.5 12v6M7.5 15h6" stroke={CUT} strokeWidth="2.4" {...line} />
+    <circle cx="20" cy="16.5" r="1.9" fill={POP} />
+    <circle cx="23.8" cy="13" r="1.9" fill={POP} />
+  </Obj>
+);
+
+/** Sport: a cricket bat and ball. */
+export const CricketObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <g transform="rotate(40 16 16)">
+      <rect x="14.3" y="-2" width="3.6" height="12" rx="1.8" fill={INK} />
+      <path d="M11.5 12q0-3.5 4.6-3.5t4.6 3.5v18q0 3-4.6 3t-4.6-3Z" />
+      <path d="M17.5 8.6q3.2.4 3.2 3.4v18q0 2.6-3.2 3Z" {...shade} />
+    </g>
+    <circle cx="24.5" cy="24.5" r="5" fill={POP} />
+    <path d="M21.5 22q3 1.5 5.5 5.5" stroke={INK} strokeWidth="1.5" strokeDasharray="1.6 1.4" fill="none" />
+  </Obj>
+);
+
+/** Loved ones and giving: a heart. */
+export const HeartObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M16 28.5Q2 19.5 2 11.2 2 4 9 4q4.5 0 7 4.5Q18.5 4 23 4q7 0 7 7.2 0 8.3-14 17.3Z" />
+    <path d="M23 4q7 0 7 7.2 0 8.3-14 17.3Q27 15 23 4Z" {...shade} />
+    <path d="M6.2 12q0-3.3 3-3.8" stroke={CUT} strokeWidth="2.4" {...line} />
+  </Obj>
+);
+
+/** Anything special: a star. */
+export const StarObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="m16 2.5 4.2 8.7 9.5 1.3-6.9 6.6 1.7 9.5L16 24l-8.5 4.6 1.7-9.5-6.9-6.6 9.5-1.3Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+    <path d="m16 2.5 4.2 8.7 9.5 1.3-6.9 6.6 1.7 9.5L16 24Z" {...shade} />
+    <circle cx="16" cy="16.5" r="3.4" fill={POP} />
+  </Obj>
+);
+
+/** Pets: a paw. */
+export const PawObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M16 15q4 0 7 5.5 3.5 7-2 8.5-2.5.5-5-.8-2.5 1.3-5 .8-5.5-1.5-2-8.5Q12 15 16 15Z" />
+    <ellipse cx="4.9" cy="15" rx="3" ry="4" transform="rotate(-22 4.9 15)" />
+    <ellipse cx="27.1" cy="15" rx="3" ry="4" transform="rotate(22 27.1 15)" />
+    <ellipse cx="11.3" cy="7.5" rx="3.3" ry="4.6" transform="rotate(-6 11.3 7.5)" />
+    <ellipse cx="20.7" cy="7.5" rx="3.3" ry="4.6" transform="rotate(6 20.7 7.5)" />
+    <path d="M12.5 23q3.5-4.5 7 0" stroke={POP} strokeWidth="2.4" {...line} />
+  </Obj>
+);
+
+/** Plants and garden: a potted plant. */
+export const PlantObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M16 20V9" stroke={INK} strokeWidth="2.2" {...line} />
+    <path d="M16 16Q4 16 4.5 5 15.5 5 16 16Z" fill="#5fb246" />
+    <path d="M16 13Q16 3 27.5 2.5 28 13 16 13Z" fill="#418f33" />
+    <path d="M8 21h16l-2 8q-.4 1.5-2 1.5h-8q-1.6 0-2-1.5Z" />
+    <path d="M20 21h4l-2 8q-.4 1.5-2 1.5h-2Z" {...shade} />
+    <rect x="6" y="18.5" width="20" height="4" rx="1.5" fill={POP} />
+  </Obj>
+);
+
+/** Insurance and rainy days: an umbrella. */
+export const UmbrellaObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M16 15v11.5q0 3.5-3.3 3.5t-3.3-3" stroke={INK} strokeWidth="2.5" {...line} />
+    <path d="M16 1.5v4" stroke={INK} strokeWidth="2.5" {...line} />
+    <path d="M2 17.5Q2.5 4 16 4t14 13.5q-2.3-2.5-4.7 0-2.3-2.5-4.6 0-2.4-2.5-4.7 0-2.3-2.5-4.7 0-2.3-2.5-4.6 0-2.4-2.5-4.7 0Z" />
+    <path d="M16 4q5.5 4 4.7 13.5-2.4-2.5-4.7 0-2.3-2.5-4.7 0Q10.5 8 16 4Z" fill={POP} />
+  </Obj>
+);

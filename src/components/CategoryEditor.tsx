@@ -1,9 +1,9 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { CUSTOM_COLORS, ICON_CHOICES, type Category, type IconName } from '../lib/categories';
-import { ICON_LABEL } from '../lib/iconLabels';
+import { CUSTOM_COLORS, type Category, type IconName } from '../lib/categories';
 import { addCategory, categoryUsage, removeCategory, resetBuiltin, updateCategory } from '../lib/categoryStore';
 import { CategoryIcon } from './icons';
+import IconPicker from './IconPicker';
 
 
 /** Make a new category, or rename / recolour / re-icon / remove any category, built-in ones included. */
@@ -24,7 +24,6 @@ export default function CategoryEditor({
 }) {
   const isBuiltin = Boolean(category && !category.custom);
   // Keep a built-in's own icon and colour on offer alongside the usual choices.
-  const iconChoices: IconName[] = category && !(ICON_CHOICES as readonly string[]).includes(category.icon) ? [category.icon, ...ICON_CHOICES] : [...ICON_CHOICES];
   const colorChoices = category && !CUSTOM_COLORS.includes(category.color) ? [category.color, ...CUSTOM_COLORS] : CUSTOM_COLORS;
   const [moveTo, setMoveTo] = useState('misc');
   const [label, setLabel] = useState(category?.label ?? '');
@@ -79,21 +78,7 @@ export default function CategoryEditor({
           />
         </div>
 
-        <div className="icon-picks" role="radiogroup" aria-label="Icon">
-          {iconChoices.map((name) => (
-            <button
-              type="button"
-              key={name}
-              role="radio"
-              aria-checked={icon === name}
-              aria-label={(ICON_LABEL as Record<string, string>)[name] ?? `${category?.label} icon`}
-              className="icon-pick"
-              onClick={() => setIcon(name)}
-            >
-              <CategoryIcon icon={name} size={20} />
-            </button>
-          ))}
-        </div>
+        <IconPicker value={icon} onChange={setIcon} original={category && { icon: category.icon, label: category.label }} />
 
         <div className="swatches" role="radiogroup" aria-label="Colour">
           {colorChoices.map((c) => (
