@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
+import { hideLoader } from '../lib/loader';
 import { useProfile } from '../lib/useProfile';
 import { ShellContext, useShell } from './shellContext';
 import TabBar from './TabBar';
@@ -18,6 +19,10 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   const tabs = Boolean(profile) && TAB_PATHS.includes(pathname);
+
+  useEffect(() => {
+    if (profile !== undefined) hideLoader();
+  }, [profile]);
 
   // iPhone can leave the page pushed up after the keyboard closes.
   useEffect(() => {

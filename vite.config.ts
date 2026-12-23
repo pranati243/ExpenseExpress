@@ -11,8 +11,21 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 800 },
   plugins: [
     react(),
+    {
+      // A stylesheet in the head holds back the first paint. After the loader, it can't.
+      name: 'styles-after-loader',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+          const links = html.match(/ *<link rel="stylesheet"[^>]*>\n?/g) ?? [];
+          return links.reduce((h, l) => h.replace(l, ''), html).replace('    <div id="root">', () => `${links.join('')}    <div id="root">`);
+        },
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
+      // Deferred, so it doesn't hold back the loader.
+      injectRegister: 'script-defer',
       includeAssets: ['favicon.ico', 'logo.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'ExpenseExpress',
