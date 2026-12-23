@@ -35,6 +35,7 @@ Good to know:
 
 - The Home Screen app keeps its own data, separate from the Safari tab. Set up in the installed app, or move data in with a backup file.
 - Deleting the icon deletes its data. Export a backup now and then (Settings, Backup).
+- The picture iOS shows while starting the app (`public/launch`, made by `scripts/launch-images.mjs`) is picked up when the app is added to the Home Screen, so an older install needs adding again to get it.
 - New versions arrive on their own. The icon picture is the exception: iOS keeps the old one until you remove and re-add the app, so export a backup first.
 
 ### Why not React Native?

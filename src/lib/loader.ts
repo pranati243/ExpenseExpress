@@ -13,7 +13,7 @@ export function hideLoader(): void {
     }
     loader.classList.add('gone');
     applyTheme();
-    window.setTimeout(() => loader.remove(), 300);
+    window.setTimeout(() => loader.remove(), 140);
   };
   requestAnimationFrame(check);
 }

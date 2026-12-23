@@ -36,7 +36,7 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f1f1ee',
+        background_color: '#2743e8',
         theme_color: '#f1f1ee',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
@@ -46,6 +46,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // iOS fetches its launch picture itself, once, when the app is added.
+        globIgnores: ['launch/**'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
       },
     }),
