@@ -4,8 +4,8 @@ import { db, type Expense, type Friend, type Income, type Iou, type Jar, type Ja
 import { todayISO } from './dates';
 
 export const BACKUP_KIND = 'expenseexpress-backup';
-/** 1: trips, expenses, IOUs. 2: your own categories. 3: types inside categories. 4: everyday tracker (profile, money in, monthly rules). 5: goals (jars). 6: friends and everyday IOUs. */
-export const BACKUP_VERSION = 6;
+/** 1: trips, expenses, IOUs. 2: your own categories. 3: types inside categories. 4: everyday tracker (profile, money in, monthly rules). 5: goals (jars). 6: friends and everyday IOUs. 7: cash, and bills split by dish. */
+export const BACKUP_VERSION = 7;
 
 export interface Backup {
   kind: typeof BACKUP_KIND;
@@ -120,7 +120,7 @@ function checkJarMove(m: unknown): m is JarMove {
 }
 
 function checkProfile(p: unknown): p is Profile {
-  return isObj(p) && p.id === 'me' && isStr(p.name) && isInt(p.startBalance) && isInt(p.payday);
+  return isObj(p) && p.id === 'me' && isStr(p.name) && isInt(p.startBalance) && isInt(p.payday) && (p.cash === undefined || (isObj(p.cash) && isInt(p.cash.start) && isInt(p.cash.since)));
 }
 
 function checkIou(i: unknown): i is Iou {

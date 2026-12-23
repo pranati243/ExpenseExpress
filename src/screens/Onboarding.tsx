@@ -19,6 +19,7 @@ export default function Onboarding() {
   const [step, setStep] = useState<Step>(0);
   const [name, setName] = useState('');
   const [balance, setBalance] = useState('');
+  const [cash, setCash] = useState('');
   const [hasIncome, setHasIncome] = useState(true);
   const [source, setSource] = useState('allowance');
   const [income, setIncome] = useState('');
@@ -41,6 +42,7 @@ export default function Onboarding() {
 
   function nextFromBalance() {
     if (parseINR(balance) === null) return setError('Enter how much you have, like 12500. Put 0 if it is empty.');
+    if (cash.trim() && parseINR(cash) === null) return setError('Cash should be a number, like 500. Leave it empty if you have none.');
     go(2);
   }
 
@@ -53,6 +55,7 @@ export default function Onboarding() {
         id: 'me',
         name: name.trim(),
         startBalance: parseINR(balance) ?? 0,
+        ...(parseINR(cash) ? { cash: { start: parseINR(cash)!, since: now } } : {}),
         setupAt: now,
         setupDate: today,
         payday: hasIncome ? day : 1,
@@ -125,11 +128,17 @@ export default function Onboarding() {
                 nextFromBalance();
               }}
             >
-              <h1 className="onboard-title">How much money do you have right now, {name.trim()}?</h1>
-              <p className="onboard-sub">Everything in your account together. Cash, UPI and card spends all come out of this one balance.</p>
+              <h1 className="onboard-title">How much is in your bank right now, {name.trim()}?</h1>
+              <p className="onboard-sub">UPI and card spends come out of this.</p>
               <label className="amount-big">
                 <span>₹</span>
-                <input inputMode="decimal" placeholder="0" value={balance} onChange={(e) => setBalance(e.target.value)} aria-label="Current balance in rupees" autoFocus />
+                <input inputMode="decimal" placeholder="0" value={balance} onChange={(e) => setBalance(e.target.value)} aria-label="Bank balance in rupees" autoFocus />
+              </label>
+              <label className="field">
+                <span>Cash with you (optional)</span>
+                <span className="money-input">
+                  <input className="input" inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} placeholder="500" aria-label="Cash in rupees" />
+                </span>
               </label>
               <p className="hint">You can correct it any time from Settings.</p>
               {error && <div className="error">{error}</div>}

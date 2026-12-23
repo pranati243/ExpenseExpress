@@ -3,13 +3,16 @@ import { ME, type SplitMode, type Trip, type Who } from '../db';
 import { formatINR } from '../lib/money';
 import { initials } from '../lib/people';
 import type { SplitOutcome } from '../lib/split';
-import { buildSplit, everyone, type SplitDraft } from '../lib/splitDraft';
+import { buildSplit, everyone, newDish, type SplitDraft } from '../lib/splitDraft';
 import AddBuddy from './AddBuddy';
+import DishList from './DishList';
+import SumInput from './SumInput';
 
 const MODES: { id: SplitMode; label: string }[] = [
   { id: 'equal', label: 'Equally' },
   { id: 'exact', label: 'Exact ₹' },
   { id: 'shares', label: 'Shares' },
+  { id: 'dishes', label: 'Dishtribute' },
 ];
 
 interface Props {
@@ -18,13 +21,17 @@ interface Props {
   draft: SplitDraft;
   onChange: (d: SplitDraft) => void;
   onAddBuddy: (name: string) => void;
+  /** Fills in the bill when it's worked out from the dishes. */
+  onTotal: (amount: string) => void;
   disabled?: boolean;
 }
 
-export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, disabled }: Props) {
+export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, onTotal, disabled }: Props) {
   const all = everyone(trip);
   const nameOf = (w: Who) => (w === ME ? 'You' : (trip.people.find((p) => p.id === w)?.name ?? '?'));
   const built = buildSplit(total, draft);
+  // A fresh dish list opens with one to fill in.
+  const pickMode = (mode: SplitMode) => set({ mode, ...(mode === 'dishes' && draft.dishes.length === 0 ? { dishes: [newDish(draft.participants)] } : {}) });
   const set = (patch: Partial<SplitDraft>) => onChange({ ...draft, ...patch });
 
   const toggle = (list: Who[], w: Who) => {
@@ -58,7 +65,7 @@ export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, 
       </div>
 
       <div className="field">
-        <span className="field-label">Split between</span>
+        <span className="field-label">{draft.mode === 'dishes' ? 'Who ate' : 'Split between'}</span>
         <div className="chips">
           {all.map((w) => (
             <WhoChip
@@ -74,15 +81,18 @@ export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, 
       </div>
 
       <div className="field">
-        <div className="tabs small" role="tablist">
+        <div className="tabs small modes" role="tablist">
           {MODES.map((m) => (
-            <button type="button" key={m.id} role="tab" className="tab" aria-selected={draft.mode === m.id} onClick={() => set({ mode: m.id })}>
+            <button type="button" key={m.id} role="tab" className="tab" aria-selected={draft.mode === m.id} onClick={() => pickMode(m.id)}>
               {draft.mode === m.id && <motion.span layoutId="mode-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
               {m.label}
             </button>
           ))}
         </div>
 
+        {draft.mode === 'dishes' ? (
+          <DishList trip={trip} total={total} draft={draft} built={built} onChange={set} onTotal={onTotal} />
+        ) : (
         <div className="split-rows">
           {draft.participants.map((w) => {
             const share = built.shares.find((s) => s.who === w)?.amount ?? 0;
@@ -93,7 +103,7 @@ export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, 
                   {nameOf(w)}
                 </span>
                 {draft.mode === 'exact' ? (
-                  <MiniMoney value={draft.exact[w] ?? ''} onChange={(v) => set({ exact: { ...draft.exact, [w]: v } })} label={w === ME ? 'Your share' : `${nameOf(w)}'s share`} />
+                  <SumInput value={draft.exact[w] ?? ''} onChange={(v) => set({ exact: { ...draft.exact, [w]: v } })} label={w === ME ? 'Your share' : `${nameOf(w)}'s share`} />
                 ) : draft.mode === 'shares' ? (
                   <span className="stepper">
                     <button type="button" aria-label={`Fewer shares for ${nameOf(w)}`} onClick={() => set({ weights: { ...draft.weights, [w]: Math.max(1, (draft.weights[w] ?? 1) - 1) } })}>
@@ -105,12 +115,13 @@ export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, 
                     </button>
                   </span>
                 ) : null}
-                <span className="split-amt num">{formatINR(share)}</span>
+                {draft.mode !== 'exact' && <span className="split-amt num">{formatINR(share)}</span>}
               </div>
             );
           })}
           {draft.mode === 'exact' && <LeftOver left={built.sharesLeft} what="to assign" />}
         </div>
+        )}
       </div>
 
       {built.outcome && <Outcome outcome={built.outcome} nameOf={nameOf} />}

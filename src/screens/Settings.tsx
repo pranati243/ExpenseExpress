@@ -3,16 +3,17 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { db, newId, type Recurring } from '../db';
-import { currentBalance } from '../lib/balance';
 import { addDaysISO, formatShort, ordinal, todayISO } from '../lib/dates';
 import { INCOME_SOURCES, incomeSource } from '../lib/income';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import { formatPeriod, periodOf } from '../lib/periods';
 import { lastBackupAt } from '../lib/prefs';
 import { nextDue, startAfterDayChange } from '../lib/recurring';
+import { useMoney } from '../lib/useMoney';
 import { useProfile } from '../lib/useProfile';
 import BackupSheet from '../components/BackupSheet';
 import CategoriesSheet from '../components/CategoriesSheet';
+import CashSheet from '../components/CashSheet';
 import PlanSheet from '../components/PlanSheet';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
@@ -21,18 +22,13 @@ import { BackIcon, CategoryIcon, PencilIcon, PlusIcon } from '../components/icon
 export default function Settings() {
   const navigate = useNavigate();
   const profile = useProfile();
-  const balance = useLiveQuery(async () => {
-    const p = await db.profile.get('me');
-    if (!p) return null;
-    const [e, i, o] = await Promise.all([db.expenses.toArray(), db.incomes.toArray(), db.ious.toArray()]);
-    return currentBalance(p, e, i, o);
-  }, []);
+  const money = useMoney();
   const incomeRules = useLiveQuery(() => db.recurring.where('kind').equals('in').sortBy('createdAt'), []);
-  const [sheet, setSheet] = useState<'categories' | 'backup' | 'plan' | null>(null);
+  const [sheet, setSheet] = useState<'categories' | 'backup' | 'plan' | 'cash' | null>(null);
   const { toast, show, hide } = useToast();
 
   if (profile === null) return <Navigate to="/welcome" replace />;
-  if (!profile || balance === undefined || !incomeRules) return <div className="app" />;
+  if (!profile || !money.ready || !incomeRules) return <div className="app" />;
 
   return (
     <div className="app">
@@ -47,9 +43,17 @@ export default function Settings() {
         <NameField name={profile.name} onSaved={() => show('Name saved')} />
 
         <section className="settings-card">
-          <span className="field-label">Your balance</span>
-          <div className="settings-big num">{formatINR(balance ?? 0)}</div>
-          <BalanceFix current={balance ?? 0} onDone={(m) => show(m)} />
+          <span className="field-label">{money.cash === null ? 'Your balance' : 'In your bank'}</span>
+          <div className="settings-big num">{formatINR(money.bank)}</div>
+          <BalanceFix current={money.bank} onDone={(m) => show(m)} />
+        </section>
+
+        <section className="settings-card">
+          <span className="field-label">Your cash</span>
+          <div className="settings-big num">{money.cash === null ? 'Not tracked' : formatINR(money.cash)}</div>
+          <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setSheet('cash')}>
+            {money.cash === null ? 'Add the cash you have' : 'Take out, deposit or count'}
+          </button>
         </section>
 
         <section className="settings-card">
@@ -96,6 +100,17 @@ export default function Settings() {
       <Toast toast={toast} onHide={hide} />
       <AnimatePresence>
         {sheet === 'categories' && <CategoriesSheet onClose={() => setSheet(null)} />}
+        {sheet === 'cash' && (
+          <CashSheet
+            bank={money.bank}
+            cash={money.cash}
+            onClose={() => setSheet(null)}
+            onDone={(m, undo) => {
+              setSheet(null);
+              show(m, undo);
+            }}
+          />
+        )}
         {sheet === 'plan' && (
           <PlanSheet
             profile={profile}

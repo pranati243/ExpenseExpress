@@ -34,6 +34,19 @@ export function parseINR(input: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** Like parseINR, but adds up what's joined with +: "20+50" -> 7000. A + left at the end is fine. */
+export function parseSum(input: string): number | null {
+  const parts = input.split('+').map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+  let sum = 0;
+  for (const p of parts) {
+    const v = parseINR(p);
+    if (v === null) return null;
+    sum += v;
+  }
+  return sum;
+}
+
 /** Paise -> editable string without symbol or grouping: 120050 -> "1200.50" */
 export function toInputString(paise: number): string {
   if (!paise) return '';

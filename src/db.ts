@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { currentBalance } from './lib/balance';
+import { cashInHand, currentBalance } from './lib/balance';
 import { todayISO } from './lib/dates';
 import { jarMoney } from './lib/jars';
 import { DEFAULT_SUBTYPES, type CategoryId, type IconName } from './lib/categories';
@@ -46,7 +46,15 @@ export type Phase = 'pre' | 'during' | 'post';
 export type Who = string;
 export const ME: Who = 'me';
 
-export type SplitMode = 'equal' | 'exact' | 'shares';
+export type SplitMode = 'equal' | 'exact' | 'shares' | 'dishes';
+
+/** One dish on a bill split by dish. */
+export interface Dish {
+  name: string;
+  /** What was typed, so 120+80 can be edited again. */
+  price: string;
+  who: Who[];
+}
 
 export interface Split {
   /** Whole bill in paise. */
@@ -58,6 +66,11 @@ export interface Split {
   mode: SplitMode;
   /** Share weights, kept so the shares mode can be re-edited. */
   weights?: Record<Who, number>;
+  /** Exact amounts as typed (20+50), so they can be edited again. */
+  typed?: Record<Who, string>;
+  /** Dishes mode: what was ordered, and whether the rest of the bill was shared as tax, tip or a discount. */
+  dishes?: Dish[];
+  spreadRest?: boolean;
 }
 
 /** How a general (non-trip) spend was paid. All of them come out of your one account. */
@@ -143,6 +156,8 @@ export interface Profile {
   /** When setup happened. Entries created after this move the balance; older ones were already in it. */
   setupAt: number;
   setupDate: string;
+  /** Set once you track cash. Only entries logged after `since` move it; earlier ones all came from the bank side. */
+  cash?: { start: number; since: number };
   /** Day of the month your money arrives; months run from this day to the day before it. */
   payday: number;
   /** Most you want to spend on everyday things in a month (trips not included), in paise. */
@@ -162,6 +177,10 @@ export interface Income {
   inStart?: boolean;
   /** A correction you made with "Set my balance"; moves the balance but isn't income. Can be negative. */
   adjustment?: boolean;
+  /** Where it went; the bank when not set. */
+  pocket?: 'cash';
+  /** Money moved between bank and cash. Always an adjustment too, so it's never income. */
+  transfer?: 'toCash' | 'toBank';
   createdAt: number;
 }
 
@@ -200,6 +219,8 @@ export interface IouPayment {
   walletId?: string;
   /** For "I owe": the expense this payment created. */
   expenseId?: string;
+  /** When it was recorded. Older payments don't have it. */
+  at?: number;
   /** Settled by cancelling out against money owed the other way, so no cash moved. */
   offset?: boolean;
 }
@@ -336,7 +357,7 @@ db.on('populate', (tx) => {
 
 /** crypto.randomUUID needs a secure context, which a phone on the laptop's LAN address is not. */
 export function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto && window.isSecureContext) {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto && globalThis.isSecureContext) {
     return crypto.randomUUID();
   }
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -353,6 +374,7 @@ export async function deleteTrip(tripId: string): Promise<void> {
       const [profile, expenses, incomes, ious, moves, trips] = await Promise.all([db.profile.get('me'), db.expenses.toArray(), db.incomes.toArray(), db.ious.toArray(), db.jarMoves.toArray(), db.trips.toArray()]);
       return {
         balance: profile ? currentBalance(profile, expenses, incomes, ious) : null,
+        cash: profile ? (cashInHand(profile, expenses, incomes, ious, trips) ?? 0) : 0,
         inJar: trip?.fundJarId ? (jarMoney(moves, trips, expenses).get(trip.fundJarId) ?? 0) : 0,
       };
     };
@@ -363,8 +385,12 @@ export async function deleteTrip(tripId: string): Promise<void> {
     const after = await figures();
 
     const now = Date.now();
-    if (before.balance !== null && after.balance !== null && after.balance !== before.balance) {
-      await db.incomes.add({ id: newId(), amount: before.balance - after.balance, date: todayISO(), source: 'adjust', note: `Deleted trip: ${trip?.name ?? ''}`, adjustment: true, createdAt: now });
+    if (before.balance !== null && after.balance !== null) {
+      const fix = { date: todayISO(), source: 'adjust', note: `Deleted trip: ${trip?.name ?? ''}`, adjustment: true, createdAt: now };
+      const cash = before.cash - after.cash;
+      const bank = before.balance - after.balance - cash;
+      if (bank) await db.incomes.add({ ...fix, id: newId(), amount: bank });
+      if (cash) await db.incomes.add({ ...fix, id: newId(), amount: cash, pocket: 'cash' });
     }
     if (trip?.fundJarId && after.inJar !== before.inJar) {
       await db.jarMoves.add({ id: newId(), jarId: trip.fundJarId, amount: before.inJar - after.inJar, date: todayISO(), note: `Spent on ${trip.name}`, createdAt: now });

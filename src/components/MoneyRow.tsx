@@ -35,12 +35,13 @@ export default function MoneyRow({
             {item.i.note || src.label}
           </span>
           <span className="entry-sub">
-            {item.i.note ? src.label : 'Money in'}
+            {item.i.transfer ? 'Total stays the same' : item.i.note ? src.label : 'Money in'}
+            {item.i.pocket === 'cash' ? ' · Cash' : ''}
             {item.i.recurringId ? ' · monthly' : ''}
           </span>
         </span>
         <span className={`entry-amt num ${adj ? '' : 'plus'}`}>
-          {item.i.amount >= 0 ? '+' : ''}
+          {item.i.amount >= 0 && !item.i.transfer ? '+' : ''}
           {formatINR(item.i.amount)}
         </span>
       </button>

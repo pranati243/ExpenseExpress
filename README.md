@@ -57,7 +57,9 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 ## Everyday tracker
 
 - First open asks your name, what's in your account now, and any money that comes in monthly (and on which day).
-- One account: cash, UPI and card are just how you paid. Home shows your balance and this month (payday to payday).
+- Bank and cash: UPI and card come out of the bank. Tap "Add the cash you have" on Home to track cash too; then spends marked Cash come out of it, and you can take out, deposit or count it.
+- Splits: equally, exact amounts (type sums like 20+50), shares, or **Dishtribute**: price each dish, tap who had it, and share tax, tip or a discount by how much each person ordered.
+- Home shows your balance and this month (payday to payday).
 - Log spends or money in with the coin button; monthly income is added on its day automatically, catching up if the app wasn't opened.
 - Autopays (Home → Coming up → Autopays): name, amount, day, category; paid on their day, with skip-one, pause, and an optional end date. Home lists what's due in the next two weeks; the Calendar marks scheduled days.
 - Monthly plan (Settings or Home): a spending limit for everyday spending. Home shows what's safe to spend after autopays still due, and per day. The monthly wrap-up (Home → Month wrap-up, or Calendar) shows in vs out, saved, limit result, categories with types, day by day, income, trips, top spends, and can be shared as an image.

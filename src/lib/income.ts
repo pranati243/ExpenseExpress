@@ -17,7 +17,10 @@ export const INCOME_SOURCES: IncomeSource[] = [
 
 export const ADJUST_SOURCE: IncomeSource = { id: 'adjust', label: 'Balance correction', icon: 'receipt' };
 
+export const TRANSFER_SOURCE: IncomeSource = { id: 'transfer', label: 'Bank and cash', icon: 'bank' };
+
 export function incomeSource(id: string): IncomeSource {
   if (id === ADJUST_SOURCE.id) return ADJUST_SOURCE;
+  if (id === TRANSFER_SOURCE.id) return TRANSFER_SOURCE;
   return INCOME_SOURCES.find((s) => s.id === id) ?? INCOME_SOURCES[INCOME_SOURCES.length - 1];
 }

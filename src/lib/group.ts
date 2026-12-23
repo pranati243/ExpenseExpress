@@ -1,9 +1,11 @@
 // Everyday IOUs and splits reuse the trip ledger code by treating "everyday" as a trip-like
 // group with no id, whose buddies are your friends list.
 
+import { CASH_WALLET } from './balance';
 import { db, newId, type Friend, type Person, type Trip } from '../db';
 
-export function everydayGroup(friends: Friend[]): Trip {
+/** With cash tracked, paybacks can go into or come out of either pocket. */
+export function everydayGroup(friends: Friend[], withCash = false): Trip {
   return {
     id: '',
     name: 'Everyday',
@@ -12,7 +14,12 @@ export function everydayGroup(friends: Friend[]): Trip {
     startDate: '',
     endDate: '',
     budget: 0,
-    wallets: [],
+    wallets: withCash
+      ? [
+          { id: 'bank', name: 'Bank', kind: 'card', starting: 0 },
+          { id: CASH_WALLET, name: 'Cash', kind: 'cash', starting: 0 },
+        ]
+      : [],
     people: friends.map((f) => ({ id: f.id, name: f.name })),
     createdAt: 0,
   };

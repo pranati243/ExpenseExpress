@@ -25,7 +25,7 @@ export default function Friends() {
   const tripNames = useLiveQuery(async () => (await db.trips.toArray()).flatMap((t) => t.people.map((p) => p.name)), []);
   const [managing, setManaging] = useState(false);
 
-  const group = useMemo(() => everydayGroup(friends ?? []), [friends]);
+  const group = useMemo(() => everydayGroup(friends ?? [], Boolean(profile?.cash)), [friends, profile?.cash]);
 
   if (profile === null) return <Navigate to="/welcome" replace />;
   if (!friends || !ious || !inUse || !tripNames) return <div className="app" />;

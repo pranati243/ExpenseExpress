@@ -48,7 +48,7 @@ export default function Goals() {
         <div className="owe-half">
           <span className="k">Free to spend</span>
           <b className={`num ${m.free < 0 ? 'neg' : ''}`}>{formatINR(m.free)}</b>
-          <small>of {formatINR(m.balance)} in your account</small>
+          <small>of {formatINR(m.balance)} {m.cash === null ? 'in your account' : 'in bank and cash'}</small>
         </div>
       </div>
 

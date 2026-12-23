@@ -176,7 +176,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
 
         {splitOn && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>
-            <SplitEditor trip={trip} total={total} draft={draft} onChange={setDraft} onAddBuddy={addBuddy} disabled={amountsLocked} />
+            <SplitEditor trip={trip} total={total} draft={draft} onChange={setDraft} onAddBuddy={addBuddy} onTotal={setAmount} disabled={amountsLocked} />
           </motion.div>
         )}
 

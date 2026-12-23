@@ -159,6 +159,7 @@ async function addPaymentInTx(trip: Trip, iou: Iou, input: PaymentInput): Promis
     id: newId(),
     amount: input.amount,
     date,
+    at: Date.now(),
     walletId: input.offset ? undefined : input.walletId,
     offset: input.offset || undefined,
   };

@@ -10,6 +10,7 @@ import type { CategoryId } from '../lib/categories';
 import { todayISO } from '../lib/dates';
 import { INCOME_SOURCES } from '../lib/income';
 import { formatINR, parseINR, toInputString } from '../lib/money';
+import { useMoney } from '../lib/useMoney';
 import { useProfile } from '../lib/useProfile';
 import { useToday } from '../lib/useToday';
 import BalanceDateNote from './BalanceDateNote';
@@ -63,6 +64,9 @@ export default function EntrySheet({
   const [inStartPick, setInStart] = useState(existing ? Boolean(existing.inStart) : true);
   const inStart = Boolean(setupDate && date < setupDate && inStartPick) || undefined;
   const [source, setSource] = useState(inc?.source ?? 'gift');
+  const [pocket, setPocket] = useState<'cash' | undefined>(inc?.pocket);
+  const money = useMoney();
+  const cash = money.ready ? money.cash : null;
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -71,7 +75,7 @@ export default function EntrySheet({
   const group = everydayGroup(friends ?? []);
   const [splitOn, setSplitOn] = useState(Boolean(ex?.split));
   // Start with just you; tap the friends who were in on it.
-  const [draft, setDraft] = useState<SplitDraft>(() => (ex?.split ? draftFromSplit(ex.split) : { payers: [ME], payerAmounts: {}, participants: [ME], mode: 'equal', exact: {}, weights: {} }));
+  const [draft, setDraft] = useState<SplitDraft>(() => (ex?.split ? draftFromSplit(ex.split) : { payers: [ME], payerAmounts: {}, participants: [ME], mode: 'equal', exact: {}, weights: {}, dishes: [], spreadRest: false }));
   const settledOnThis = useLiveQuery(async () => (ex ? (await db.ious.where('sourceExpenseId').equals(ex.id).toArray()).some((i) => i.payments.length > 0) : false), [ex?.id]);
   const repaymentOf = useLiveQuery(async () => (ex?.iouId ? db.ious.get(ex.iouId) : undefined), [ex?.iouId]);
   const isRepayment = Boolean(ex?.iouId);
@@ -128,7 +132,7 @@ export default function EntrySheet({
       const owed = built?.outcome?.owedToMe.reduce((s, x) => s + x.amount, 0) ?? 0;
       onSaved(owed ? `${formatINR(paise)} split · friends owe you ${formatINR(owed)}` : `${formatINR(paise)} · ${categories.get(category).label}`, isNew);
     } else {
-      const record: Income = { ...(inc ?? {}), id: inc?.id ?? newId(), amount: paise, date, source, note: note.trim(), inStart, createdAt };
+      const record: Income = { ...(inc ?? {}), id: inc?.id ?? newId(), amount: paise, date, source, note: note.trim(), inStart, pocket, createdAt };
       await db.incomes.put(record);
       onSaved(`+${formatINR(paise)} added`, isNew);
     }
@@ -154,7 +158,7 @@ export default function EntrySheet({
   return (
     <Sheet label={kind === 'out' ? 'Spend' : 'Money in'} onClose={onClose} onSubmit={save}>
       <div className="sheet-head">
-        <h2>{isNew ? (kind === 'out' ? 'Log a spend' : 'Money in') : kind === 'out' ? 'Edit spend' : 'Edit money in'}</h2>
+        <h2>{isNew ? (kind === 'out' ? 'Log a spend' : 'Money in') : kind === 'out' ? 'Edit spend' : inc?.transfer ? 'Bank and cash' : 'Edit money in'}</h2>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
           <CloseIcon size={20} />
         </button>
@@ -206,7 +210,7 @@ export default function EntrySheet({
         )}
         {kind === 'out' && splitOn && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} style={{ overflow: 'hidden' }}>
-            <SplitEditor trip={group} total={total} draft={draft} onChange={setDraft} onAddBuddy={addFriend} disabled={amountsLocked} />
+            <SplitEditor trip={group} total={total} draft={draft} onChange={setDraft} onAddBuddy={addFriend} onTotal={setAmount} disabled={amountsLocked} />
           </motion.div>
         )}
 
@@ -228,10 +232,29 @@ export default function EntrySheet({
                   </button>
                 ))}
               </div>
+              {cash !== null && method === 'cash' && <div className="hint">Comes out of your cash: {formatINR(cash)} right now.</div>}
             </div>
             )}
           </>
+        ) : inc?.transfer ? (
+          <div className="hint">{inc.transfer === 'toCash' ? 'Moved from your bank to cash.' : 'Moved from cash to your bank.'} Your total stays the same.</div>
         ) : (
+          <>
+          {cash !== null && (
+            <div className="field">
+              <span className="field-label">Goes into</span>
+              <div className="chips">
+                <button type="button" className="chip" aria-pressed={!pocket} onClick={() => setPocket(undefined)}>
+                  <CardIcon size={18} />
+                  Bank
+                </button>
+                <button type="button" className="chip" aria-pressed={pocket === 'cash'} onClick={() => setPocket('cash')}>
+                  <CashIcon size={18} />
+                  Cash
+                </button>
+              </div>
+            </div>
+          )}
           <div className="field">
             <span className="field-label">Where it came from</span>
             <div className="chips">
@@ -243,6 +266,7 @@ export default function EntrySheet({
               ))}
             </div>
           </div>
+          </>
         )}
 
         <label className="field">

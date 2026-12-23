@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { db } from '../db';
-import { currentBalance, summarise } from '../lib/balance';
+import { cashInHand, currentBalance, summarise } from '../lib/balance';
 import { addDaysISO, daysBetween, formatDay, formatShort, fromISO } from '../lib/dates';
 import { formatINR } from '../lib/money';
 import { groupItemsByDay, itemCreated, itemDate, itemId, type MoneyItem } from '../lib/moneyItems';
@@ -11,6 +11,7 @@ import { formatPeriod, inPeriod, periodOf, shiftPeriod } from '../lib/periods';
 import { safeToSpend } from '../lib/monthly';
 import { jarMoney, totalInJars } from '../lib/jars';
 import LimitCard from '../components/LimitCard';
+import CashSheet from '../components/CashSheet';
 import PlanSheet from '../components/PlanSheet';
 import { dueBetween } from '../lib/recurring';
 import { useCategories } from '../lib/useCategories';
@@ -51,6 +52,7 @@ export default function Home() {
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const [query, setQuery] = useState('');
+  const [cashOpen, setCashOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const { toast, show, hide } = useToast();
   const [drops, setDrops] = useState<{ key: number; x: number; y: number }[]>([]);
@@ -62,14 +64,18 @@ export default function Home() {
   const [backupAt] = useState(() => lastBackupAt());
 
   const data = useMemo(() => {
-    if (!profile || !expenses || !incomes || !ious) return null;
+    if (!profile || !expenses || !incomes || !ious || !trips) return null;
+    const balance = currentBalance(profile, expenses, incomes, ious, today);
+    const cash = cashInHand(profile, expenses, incomes, ious, trips, today);
     const period = periodOf(today, profile.payday);
     const everyday: MoneyItem[] = [
       ...expenses.filter((e) => !e.tripId).map((e) => ({ type: 'out' as const, e })),
       ...incomes.map((i) => ({ type: 'in' as const, i })),
     ];
     return {
-      balance: currentBalance(profile, expenses, incomes, ious, today),
+      balance,
+      cash,
+      bank: balance - (cash ?? 0),
       period,
       summary: summarise(period, expenses, incomes),
       days: groupItemsByDay(everyday),
@@ -83,7 +89,7 @@ export default function Home() {
         return had ? prev : null;
       })(),
     };
-  }, [profile, expenses, incomes, ious, rules, today]);
+  }, [profile, expenses, incomes, ious, trips, rules, today]);
 
   if (profile === null) return <Navigate to="/welcome" replace />;
   if (!profile || !data) return <div className="app" />;
@@ -155,7 +161,7 @@ export default function Home() {
           </div>
           <div className="home-date">{fromISO(today).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         </div>
-        <Link to="/settings" className="avatar" aria-label="Settings">
+        <Link to="/settings" className="home-avatar" aria-label="Settings">
           {profile.name.trim().charAt(0).toUpperCase()}
           <span className="avatar-gear">
             <GearIcon />
@@ -201,7 +207,7 @@ export default function Home() {
 
       <motion.section className="hero balance-card" style={{ '--chars': formatINR(data.balance).length } as React.CSSProperties} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <div className="hero-top">
-          <span>In your account</span>
+          <span>{data.cash === null ? 'In your account' : 'Bank and cash'}</span>
         </div>
         <Sticker name="coins" height={72} />
         <AnimatedAmount remember="balance" value={data.balance} className={`balance-big ${data.balance < 0 ? 'neg' : ''}`} />
@@ -210,6 +216,20 @@ export default function Home() {
             Free to spend <b className="num">{formatINR(data.balance - inJars)}</b> · {formatINR(inJars)} in jars
           </Link>
         )}
+        <button type="button" className="pockets" onClick={() => setCashOpen(true)}>
+          {data.cash === null ? (
+            <span>+ Add the cash you have</span>
+          ) : (
+            <>
+              <span>
+                Bank <b className="num">{formatINR(data.bank)}</b>
+              </span>
+              <span>
+                Cash <b className="num">{formatINR(data.cash)}</b>
+              </span>
+            </>
+          )}
+        </button>
         <div className="period-label">{formatPeriod(data.period)}</div>
         <div className="period-stats">
           <div>
@@ -355,6 +375,17 @@ export default function Home() {
       <Toast toast={toast} onHide={hide} />
 
       <AnimatePresence>
+        {cashOpen && (
+          <CashSheet
+            bank={data.bank}
+            cash={data.cash}
+            onClose={() => setCashOpen(false)}
+            onDone={(m, undo) => {
+              setCashOpen(false);
+              show(m, undo);
+            }}
+          />
+        )}
         {planOpen && (
           <PlanSheet
             profile={profile}
