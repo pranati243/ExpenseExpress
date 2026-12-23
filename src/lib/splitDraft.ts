@@ -2,7 +2,7 @@
 
 import { ME, newId, type Dish, type Split, type SplitMode, type Trip, type Who } from '../db';
 import { formatINR, parseINR, parseSum, toInputString } from './money';
-import { distribute, settleSplit, type Portion, type SplitOutcome } from './split';
+import { distribute, settleSplit, shareRestEqually, type Portion, type SplitOutcome } from './split';
 
 export interface SplitDraft {
   payers: Who[];
@@ -12,8 +12,10 @@ export interface SplitDraft {
   exact: Record<Who, string>;
   weights: Record<Who, number>;
   dishes: DishDraft[];
-  /** Share what isn't on a dish (or a discount) in proportion to what each person ordered. */
+  /** Share what isn't on a dish (tax, tip, delivery) or a discount. */
   spreadRest: boolean;
+  /** Share it equally instead of by what each person ordered. */
+  restBy?: 'equal';
 }
 
 export interface DishDraft extends Dish {
@@ -42,6 +44,7 @@ export function draftFromSplit(split: Split): SplitDraft {
     weights: split.weights ?? {},
     dishes: (split.dishes ?? []).map((d) => ({ ...d, id: newId() })),
     spreadRest: split.spreadRest ?? false,
+    restBy: split.restBy,
   };
 }
 
@@ -93,7 +96,7 @@ export function buildSplit(total: number | null, d: SplitDraft): BuiltSplit {
       });
     });
     const eaten = d.participants.map((w) => sums.get(w) ?? 0);
-    const amounts = d.spreadRest && t > 0 && t !== dishTotal(d.dishes) ? distribute(t, eaten) : eaten;
+    const amounts = d.spreadRest && t > 0 && t !== dishTotal(d.dishes) ? (d.restBy === 'equal' ? shareRestEqually(t, eaten) : distribute(t, eaten)) : eaten;
     shares = d.participants.map((w, i) => ({ who: w, amount: amounts[i] }));
   } else {
     shares = d.participants.map((w) => ({ who: w, amount: parseSum(d.exact[w] ?? '') ?? 0 }));
@@ -119,7 +122,7 @@ export function buildSplit(total: number | null, d: SplitDraft): BuiltSplit {
     mode: d.mode,
     weights: d.mode === 'shares' ? Object.fromEntries(d.participants.map((w) => [w, d.weights[w] ?? 1])) : undefined,
     ...(d.mode === 'exact' ? { typed: Object.fromEntries(d.participants.filter((w) => (d.exact[w] ?? '').includes('+')).map((w) => [w, d.exact[w]])) } : {}),
-    ...(d.mode === 'dishes' ? { dishes: d.dishes.map(({ name, price, who }) => ({ name: name.trim(), price, who: who.filter((w) => d.participants.includes(w)) })), spreadRest: d.spreadRest } : {}),
+    ...(d.mode === 'dishes' ? { dishes: d.dishes.map(({ name, price, who }) => ({ name: name.trim(), price, who: who.filter((w) => d.participants.includes(w)) })), spreadRest: d.spreadRest, restBy: d.restBy } : {}),
   };
   return { split, outcome: settleSplit(split.payers, split.shares), payersLeft, sharesLeft, shares, dishParts };
 }

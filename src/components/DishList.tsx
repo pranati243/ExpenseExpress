@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import { ME, type Trip, type Who } from '../db';
 import { formatINR, parseSum, toInputString } from '../lib/money';
 import { initials } from '../lib/people';
@@ -70,13 +71,28 @@ export default function DishList({
       </button>
 
       {sum > 0 && rest !== 0 && (
+        <div className="rest">
         <label className="toggle-row">
           <span>
             <b>{rest > 0 ? `${formatINR(rest)} isn't on any dish` : `The bill is ${formatINR(-rest)} less than the dishes`}</b>
-            <small>{rest > 0 ? 'Share it as tax, tip or delivery. Whoever ordered more pays more of it.' : 'Share it as a discount. Whoever ordered more saves more.'}</small>
+            <small>{rest > 0 ? 'Share it as tax, tip or delivery' : 'Share it as a discount'}</small>
           </span>
           <input type="checkbox" className="switch" aria-label={rest > 0 ? 'Share the rest as tax, tip or delivery' : 'Share the difference as a discount'} checked={draft.spreadRest} onChange={(e) => onChange({ spreadRest: e.target.checked })} />
         </label>
+        {draft.spreadRest && (
+          <>
+            <div className="tabs small" role="radiogroup" aria-label="How to share it">
+              {([undefined, 'equal'] as const).map((by) => (
+                <button key={by ?? 'order'} type="button" role="radio" className="tab" aria-checked={draft.restBy === by} aria-selected={draft.restBy === by} onClick={() => onChange({ restBy: by })}>
+                  {draft.restBy === by && <motion.span layoutId="rest-pill" layoutDependency={draft.restBy} className="tab-pill" />}
+                  {by ? 'Equally' : 'By order'}
+                </button>
+              ))}
+            </div>
+            <small>{draft.restBy === 'equal' ? `Everyone who ate ${rest > 0 ? 'pays' : 'saves'} the same.` : `Whoever ordered more ${rest > 0 ? 'pays more of it' : 'saves more'}.`}</small>
+          </>
+        )}
+        </div>
       )}
 
       {sum > 0 && (

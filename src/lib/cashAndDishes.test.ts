@@ -31,6 +31,20 @@ describe('splitting by dish', () => {
     expect(buildSplit(R(1375), draft(five)).error).toContain("isn't on a dish");
     expect(sharesOf(buildSplit(R(1375), draft(five, { spreadRest: true })))).toEqual({ me: R(275), a: R(275), b: R(275), c: R(330), d: R(110), e: R(110) });
   });
+  it('can share the rest equally between everyone who ate', () => {
+    const x: Partial<SplitDraft> = { spreadRest: true, restBy: 'equal' };
+    expect(sharesOf(buildSplit(R(1370), draft(five, x)))).toEqual({ me: R(270), a: R(270), b: R(270), c: R(320), d: R(120), e: R(120) });
+    // Someone who had nothing pays none of the tax.
+    expect(sharesOf(buildSplit(R(220), draft([dish('200', ['me', 'a'])], x)))).toMatchObject({ me: R(110), a: R(110), b: 0 });
+  });
+  it('never takes anyone below zero with an equal discount', () => {
+    const b = buildSplit(R(100), draft([dish('10', ['a']), dish('190', ['me'])], { spreadRest: true, restBy: 'equal' }));
+    expect(sharesOf(b)).toMatchObject({ me: R(100), a: 0 });
+    for (const total of [1, 77777, 124999, 125001]) expect(buildSplit(total, draft(five, { spreadRest: true, restBy: 'equal' })).shares.reduce((s, y) => s + y.amount, 0)).toBe(total);
+  });
+  it('remembers the choice', () => {
+    expect(draftFromSplit(buildSplit(R(1370), draft(five, { spreadRest: true, restBy: 'equal' })).split!).restBy).toBe('equal');
+  });
   it('always adds up to the bill, discounts and odd paise included', () => {
     for (const total of [R(1000), 99999, 125001]) {
       const b = buildSplit(total, draft([dish('100', ['me', 'a', 'b']), ...five], { spreadRest: true }));

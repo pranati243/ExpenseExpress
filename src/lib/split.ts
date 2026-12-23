@@ -26,6 +26,28 @@ export function distribute(total: number, weights: number[]): number[] {
   return parts;
 }
 
+/**
+ * Shares the gap between a bill and its dishes equally between everyone who had something.
+ * A discount never takes anyone below zero; what they can't use goes to the others.
+ */
+export function shareRestEqually(total: number, eaten: number[]): number[] {
+  const out = [...eaten];
+  let rest = total - eaten.reduce((s, x) => s + x, 0);
+  if (rest > 0) {
+    const extra = distribute(rest, eaten.map((x) => (x > 0 ? 1 : 0)));
+    return out.map((x, i) => x + extra[i]);
+  }
+  while (rest < 0 && out.some((x) => x > 0)) {
+    const cut = distribute(-rest, out.map((x) => (x > 0 ? 1 : 0)));
+    out.forEach((x, i) => {
+      const c = Math.min(x, cut[i]);
+      out[i] = x - c;
+      rest += c;
+    });
+  }
+  return out;
+}
+
 export interface SplitOutcome {
   myShare: number;
   myPaid: number;

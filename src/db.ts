@@ -71,6 +71,8 @@ export interface Split {
   /** Dishes mode: what was ordered, and whether the rest of the bill was shared as tax, tip or a discount. */
   dishes?: Dish[];
   spreadRest?: boolean;
+  /** How the rest was shared; by what each person ordered when not set. */
+  restBy?: 'equal';
 }
 
 /** How a general (non-trip) spend was paid. All of them come out of your one account. */

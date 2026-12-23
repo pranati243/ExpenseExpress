@@ -4991,6 +4991,17 @@ textarea.input {
   width: 88px;
 }
 
+.rest {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rest > small {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
 .dish-remove {
   display: grid;
   place-items: center;

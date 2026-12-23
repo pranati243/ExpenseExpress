@@ -59,7 +59,7 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 - First open asks your name, what's in your account now, and any money that comes in monthly (and on which day).
 - Bank and cash: UPI and card come out of the bank. Tap "Add the cash you have" on Home to track cash too; then spends marked Cash come out of it, and you can take out, deposit or count it.
 - Secret purse (the small purse on Home): emergency money that isn't in any total. The amount is hidden until you tap it. It isn't locked, and it's included in backup files.
-- Splits: equally, exact amounts (type sums like 20+50), shares, or **Dishtribute**: price each dish, tap who had it, and share tax, tip or a discount by how much each person ordered.
+- Splits: equally, exact amounts (type sums like 20+50), shares, or **Dishtribute**: price each dish, tap who had it, and share tax, tip or a discount by what each person ordered, or equally.
 - Home shows your balance and this month (payday to payday).
 - Log spends or money in with the coin button; monthly income is added on its day automatically, catching up if the app wasn't opened.
 - Autopays (Home → Coming up → Autopays): name, amount, day, category; paid on their day, with skip-one, pause, and an optional end date. Home lists what's due in the next two weeks; the Calendar marks scheduled days.
