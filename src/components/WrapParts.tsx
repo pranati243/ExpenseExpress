@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BusyCoin } from './LoadingCoin';
 import { renderToPng, shareOrDownload } from '../lib/shareImage';
 
 // Pieces shared by the trip wrap-up and the monthly wrap-up.
@@ -44,6 +45,8 @@ export function ShareBlock({ name, target }: { name: string; target: React.RefOb
   async function make() {
     if (!target.current) return;
     setState('making');
+    // Let the coin appear before the heavy work starts.
+    await new Promise((r) => setTimeout(r, 60));
     try {
       setImage(await renderToPng(target.current, fileName));
       setState('ready');
@@ -60,6 +63,7 @@ export function ShareBlock({ name, target }: { name: string; target: React.RefOb
 
   return (
     <div className="share-block" data-noexport>
+      {state === 'making' && <BusyCoin text="Printing your receipt…" />}
       {state === 'ready' && image ? (
         <>
           <img src={image.url} alt="Your wrap-up as an image" className="share-preview" />

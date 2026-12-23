@@ -24,7 +24,8 @@
       })();
     </script>
     <style>
-      /* The loader. Inline so it shows before the app's own files have loaded. */
+      /* The loader. Inline so it shows before the app's own files have loaded.
+         .coin-load is also used by src/components/LoadingCoin.tsx. */
       html {
         background: #f1f1ee;
       }
@@ -54,14 +55,14 @@
         opacity: 0;
         pointer-events: none;
       }
-      #loader .hop {
+      .coin-load .hop {
         animation: loader-hop 0.62s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
       }
-      #loader .squash {
+      .coin-load .squash {
         transform-origin: 50% 100%;
         animation: loader-squash 0.62s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
       }
-      #loader .shadow {
+      .coin-load .shadow {
         width: 58px;
         height: 9px;
         margin-top: -10px;
@@ -70,10 +71,10 @@
         opacity: 0.3;
         animation: loader-shadow 0.62s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
       }
-      #loader svg {
+      .coin-load svg {
         display: block;
       }
-      #loader .eyes {
+      .coin-load .eyes {
         transform-origin: 50% 40px;
         animation: loader-blink 2.6s infinite;
       }
@@ -126,10 +127,10 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        #loader .hop,
-        #loader .squash,
-        #loader .shadow,
-        #loader .eyes {
+        .coin-load .hop,
+        .coin-load .squash,
+        .coin-load .shadow,
+        .coin-load .eyes {
           animation: none;
         }
       }
@@ -137,7 +138,7 @@
     <title>ExpenseExpress</title>
   </head>
   <body>
-    <div id="loader" role="status" aria-label="Opening ExpenseExpress">
+    <div id="loader" class="coin-load" role="status" aria-label="Opening ExpenseExpress">
       <div class="hop">
         <div class="squash">
           <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">

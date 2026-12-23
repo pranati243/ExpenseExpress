@@ -19,6 +19,7 @@ import PlanSheet from '../components/PlanSheet';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
 import { BackIcon, CategoryIcon, PencilIcon, PlusIcon } from '../components/icons';
+import { PageLoading } from '../components/LoadingCoin';
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function Settings() {
   const { toast, show, hide } = useToast();
 
   if (profile === null) return <Navigate to="/welcome" replace />;
-  if (!profile || !money.ready || !incomeRules) return <div className="app" />;
+  if (!profile || !money.ready || !incomeRules) return <PageLoading />;
 
   return (
     <div className="app">

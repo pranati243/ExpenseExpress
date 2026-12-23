@@ -18,6 +18,7 @@ import { DayColumns, Meter, RankedBars } from '../components/charts';
 import CoinShower from '../components/CoinShower';
 import { BackIcon, CategoryIcon, TravelIcon } from '../components/icons';
 import { Kpi, Line, Section, ShareBlock } from '../components/WrapParts';
+import { PageLoading } from '../components/LoadingCoin';
 
 /** The wrap-up for one pay-month: what came in, where it went, and how you did against your limit. */
 export default function Month() {
@@ -39,7 +40,7 @@ export default function Month() {
   }, [profile, expenses, incomes, start, today]);
 
   if (profile === null) return <Navigate to="/welcome" replace />;
-  if (!profile || !w || !trips) return <div className="app" />;
+  if (!profile || !w || !trips) return <PageLoading />;
 
   const prev = shiftPeriod(w.period, profile.payday, -1);
   const next = shiftPeriod(w.period, profile.payday, 1);

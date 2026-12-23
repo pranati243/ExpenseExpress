@@ -9,6 +9,7 @@ import AddBuddy from '../components/AddBuddy';
 import LedgerView from '../components/LedgerView';
 import PageHead from '../components/PageHead';
 import { CloseIcon, PlusIcon } from '../components/icons';
+import { PageLoading } from '../components/LoadingCoin';
 
 /** IOUs with friends outside trips: lunch money, a movie ticket you covered, a bill you split. */
 export default function Friends() {
@@ -28,7 +29,7 @@ export default function Friends() {
   const group = useMemo(() => everydayGroup(friends ?? [], Boolean(profile?.cash)), [friends, profile?.cash]);
 
   if (profile === null) return <Navigate to="/welcome" replace />;
-  if (!friends || !ious || !inUse || !tripNames) return <div className="app" />;
+  if (!friends || !ious || !inUse || !tripNames) return <PageLoading />;
 
   const known = new Set(friends.map((f) => f.name.trim().toLowerCase()));
   const suggestions = [...new Set(tripNames.map((n) => n.trim()))].filter((n) => n && !known.has(n.toLowerCase())).slice(0, 8);

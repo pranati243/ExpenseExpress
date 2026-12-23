@@ -19,6 +19,7 @@ import Toast from '../components/Toast';
 import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
 import { isSettled, restoreDeleted } from '../lib/ledger';
+import { PageLoading } from '../components/LoadingCoin';
 
 type Filter = 'all' | Phase;
 const FILTERS: Filter[] = ['all', 'pre', 'during', 'post'];
@@ -44,7 +45,7 @@ export default function TripDashboard() {
   const days = useMemo(() => groupByDay(visible), [visible]);
 
   if (trip === null) return <Navigate to="/trips" replace />;
-  if (!trip || !expenses || !ious || !stats) return <div className="app" />;
+  if (!trip || !expenses || !ious || !stats) return <PageLoading />;
   const openIous = ious.filter((i) => !isSettled(i)).length;
 
   function handleSaved(isNew: boolean) {

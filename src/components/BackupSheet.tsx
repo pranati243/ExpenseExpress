@@ -5,6 +5,7 @@ import { applyImport, backupFileName, buildBackup, BackupError, parseBackup, pla
 import { shareOrDownload } from '../lib/shareImage';
 import { markBackedUp } from '../lib/prefs';
 import { CloseIcon } from './icons';
+import { BusyCoin } from './LoadingCoin';
 import Sheet from './Sheet';
 
 const isTouchDevice = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -104,6 +105,7 @@ export default function BackupSheet({ onClose, onImported }: { onClose: () => vo
 
   return (
     <Sheet label="Backup and move data" onClose={onClose}>
+      {busy && <BusyCoin text="Moving your data in…" />}
       <div className="sheet-head">
         <h2>Move your data</h2>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">

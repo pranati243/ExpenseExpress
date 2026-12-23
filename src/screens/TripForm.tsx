@@ -7,6 +7,7 @@ import { initials } from '../lib/people';
 import { addDaysISO, todayISO } from '../lib/dates';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import { BackIcon, CloseIcon, PlusIcon, TrashIcon, TravelIcon, WalletIcon } from '../components/icons';
+import { PageLoading } from '../components/LoadingCoin';
 
 const MODES: { id: TravelMode; label: string }[] = [
   { id: 'plane', label: 'Flight' },
@@ -50,7 +51,7 @@ export default function TripForm() {
     return { wallets, people };
   }, [id]);
 
-  if (existing === undefined || used === undefined) return <div className="app" />;
+  if (existing === undefined || used === undefined) return <PageLoading />;
   if (id && existing === null) return <Navigate to="/trips" replace />;
   // Keyed so the form's starting state comes straight from the loaded trip.
   return <TripFormBody key={existing?.id ?? 'new'} existing={existing ?? undefined} usedWallets={used.wallets} usedPeople={used.people} />;

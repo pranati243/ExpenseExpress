@@ -13,6 +13,7 @@ import PageHead from '../components/PageHead';
 import Toast from '../components/Toast';
 import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
+import { PageLoading } from '../components/LoadingCoin';
 
 type SheetState = { jar?: Jar; kind?: JarKind } | null;
 
@@ -24,7 +25,7 @@ export default function Goals() {
   const { toast, show, hide } = useToast();
 
   if (m.profile === null) return <Navigate to="/welcome" replace />;
-  if (!m.ready) return <div className="app" />;
+  if (!m.ready) return <PageLoading />;
 
   const open = m.jars.filter((j) => !j.doneAt);
   const wishes = open.filter((j) => j.kind === 'wish');

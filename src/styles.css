@@ -4861,6 +4861,52 @@ textarea.input {
   font-size: 21px;
 }
 
+/* ================= Loading coin ================= */
+
+.coin-load {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* Only shows when a screen is slow to open; a flash of it every time would feel slower. */
+.page-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--ink-soft);
+  opacity: 0;
+  animation: coin-appear 0.2s 0.3s forwards;
+}
+
+.busy-coin {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: #2743e8;
+  color: #fff;
+  opacity: 0;
+  animation: coin-appear 0.15s 0.12s forwards;
+}
+
+.busy-coin .shadow {
+  opacity: 0.3;
+}
+
+@keyframes coin-appear {
+  to {
+    opacity: 1;
+  }
+}
+
 /* ================= Secret purse ================= */
 
 .home-date {

@@ -18,6 +18,7 @@ import Toast from '../components/Toast';
 import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
 import { BackIcon, TravelIcon } from '../components/icons';
+import { PageLoading } from '../components/LoadingCoin';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -92,7 +93,7 @@ export default function Calendar() {
   }, [expenses, incomes, selected]);
 
   if (profile === null) return <Navigate to="/welcome" replace />;
-  if (!profile || !view || !trips) return <div className="app" />;
+  if (!profile || !view || !trips) return <PageLoading />;
 
   const tripById = new Map<string, Trip>(trips.map((t) => [t.id, t]));
   const tripOn = (date: string) => trips.find((t) => date >= t.startDate && date <= t.endDate);

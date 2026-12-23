@@ -30,6 +30,7 @@ import { CategoryIcon, CloseIcon, Coin, PouchIcon, SearchIcon, TravelIcon } from
 import { incomeSource } from '../lib/income';
 import { matches } from '../lib/search';
 import { lastBackupAt } from '../lib/prefs';
+import { PageLoading } from '../components/LoadingCoin';
 
 function greeting(h: number): string {
   return h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -94,7 +95,7 @@ export default function Home() {
   }, [profile, expenses, incomes, ious, trips, rules, today]);
 
   if (profile === null) return <Navigate to="/welcome" replace />;
-  if (!profile || !data) return <div className="app" />;
+  if (!profile || !data) return <PageLoading />;
 
   // Everything due in the next two weeks, money in and autopays together.
   const soonEnd = addDaysISO(today, 14);

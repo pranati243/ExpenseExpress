@@ -16,6 +16,7 @@ import { DayColumns, Meter, PhaseBar, RankedBars } from '../components/charts';
 import { CategoryIcon, WalletIcon } from '../components/icons';
 import TripHeader from '../components/TripHeader';
 import { Kpi, Line, Section, ShareBlock } from '../components/WrapParts';
+import { PageLoading } from '../components/LoadingCoin';
 
 export default function Wrapup() {
   const { id = '' } = useParams();
@@ -27,7 +28,7 @@ export default function Wrapup() {
   const categories = useCategories();
 
   if (trip === null) return <Navigate to="/trips" replace />;
-  if (!trip || !expenses || !ious || !data) return <div className="app" />;
+  if (!trip || !expenses || !ious || !data) return <PageLoading />;
 
   const openIous = ious.filter((i) => !isSettled(i)).length;
   const detailOf = (e: Expense) => {

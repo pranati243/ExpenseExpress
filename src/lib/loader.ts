@@ -7,7 +7,7 @@ export function hideLoader(): void {
   const giveUp = Date.now() + 1500;
   const check = () => {
     // Screens start empty for a moment while they read your data.
-    if (!document.querySelector('.scroller .app > *') && Date.now() < giveUp) {
+    if (!document.querySelector('.scroller .app:not(.page-loading) > *') && Date.now() < giveUp) {
       requestAnimationFrame(check);
       return;
     }

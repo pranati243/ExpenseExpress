@@ -11,6 +11,7 @@ import AutopaySheet from '../components/AutopaySheet';
 import Toast from '../components/Toast';
 import { useToast } from '../components/useToast';
 import { BackIcon, CategoryIcon, PlusIcon } from '../components/icons';
+import { PageLoading } from '../components/LoadingCoin';
 
 export default function Autopays() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function Autopays() {
   const { toast, show, hide } = useToast();
   const today = todayISO();
 
-  if (!rules || !recent) return <div className="app" />;
+  if (!rules || !recent) return <PageLoading />;
 
   const active = rules.filter((r) => !r.paused && dueBetween(r, today, '9999-12-31').length > 0);
   const monthly = active.reduce((s, r) => s + r.amount, 0);
