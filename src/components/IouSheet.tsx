@@ -1,12 +1,13 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { addPersonTo } from '../lib/group';
-import { newId, type Iou, type IouDirection, type Trip } from '../db';
+import { db, newId, type Iou, type IouDirection, type Trip } from '../db';
 import type { CategoryId } from '../lib/categories';
 import { useCategories } from '../lib/useCategories';
 import CategoryPicker from './CategoryPicker';
 import { formatDay, todayISO } from '../lib/dates';
-import { addPayment, deleteIou, LedgerError, paidOf, personName, remainingOf, removePayments, saveIou } from '../lib/ledger';
+import { addPayment, deleteExpense, deleteIou, LedgerError, paidOf, personName, remainingOf, removePayments, restoreDeleted, saveIou, savePaidFor } from '../lib/ledger';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import AddBuddy from './AddBuddy';
 import { initials } from '../lib/people';
@@ -20,7 +21,7 @@ interface Props {
   /** Preset for a new IOU. */
   direction?: IouDirection;
   onClose: () => void;
-  onSaved?: (message: string) => void;
+  onSaved?: (message: string, undo?: () => Promise<void>) => void;
 }
 
 export default function IouSheet({ trip, iou, direction, onClose, onSaved }: Props) {
@@ -31,13 +32,13 @@ export default function IouSheet({ trip, iou, direction, onClose, onSaved }: Pro
       {editing ? (
         <IouDetailsForm trip={trip} iou={iou} direction={direction} onClose={iou ? () => setEditing(false) : onClose} onSaved={onSaved} />
       ) : (
-        iou && <IouView trip={trip} iou={iou} onClose={onClose} onEdit={() => setEditing(true)} />
+        iou && <IouView trip={trip} iou={iou} onClose={onClose} onEdit={() => setEditing(true)} onSaved={onSaved} />
       )}
     </Sheet>
   );
 }
 
-function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose: () => void; onEdit: () => void }) {
+function IouView({ trip, iou, onClose, onEdit, onSaved }: { trip: Trip; iou: Iou; onClose: () => void; onEdit: () => void; onSaved: Props['onSaved'] }) {
   const categories = useCategories();
   const name = personName(trip, iou.personId);
   const left = remainingOf(iou);
@@ -50,6 +51,11 @@ function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose
   const [date, setDate] = useState(todayISO());
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const [deleteError, setDeleteError] = useState('');
+  // The bill this came from, if any: deleting the IOU means deleting that.
+  const bill = useLiveQuery(async () => (iou.sourceExpenseId ? db.expenses.get(iou.sourceExpenseId) : undefined), [iou.sourceExpenseId]);
+  const paidForThem = Boolean(bill?.split && bill.split.shares.length === 1 && bill.split.shares[0].who === iou.personId);
 
   async function record() {
     const paise = parseINR(amount);
@@ -68,8 +74,19 @@ function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose
   }
 
   async function remove() {
-    await deleteIou(iou);
-    onClose();
+    try {
+      if (iou.sourceExpenseId && bill) {
+        const snap = await deleteExpense(trip, bill);
+        onSaved?.('Bill and its IOUs deleted', () => restoreDeleted(snap));
+      } else {
+        const undo = await deleteIou(iou);
+        onSaved?.('IOU deleted', undo);
+      }
+      onClose();
+    } catch (err) {
+      setConfirmDelete(false);
+      setDeleteError(err instanceof LedgerError ? err.message : 'Could not delete. Try again.');
+    }
   }
 
   const walletName = (id?: string) => trip.wallets.find((w) => w.id === id)?.name;
@@ -101,7 +118,7 @@ function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose
           {iou.reason && <Detail k="For" v={iou.reason} />}
           <Detail k="Date" v={formatDay(iou.date)} />
           {iOwe && <Detail k="Files under" v={categories.get(iou.category).label} />}
-          {iou.sourceExpenseId && <Detail k="From" v="A split bill in your logbook" />}
+          {iou.sourceExpenseId && <Detail k="From" v={paidForThem ? 'You paid for them' : 'A split bill'} />}
         </div>
 
         {iou.payments.length > 0 && (
@@ -152,30 +169,38 @@ function IouView({ trip, iou, onClose, onEdit }: { trip: Trip; iou: Iou; onClose
           </div>
         )}
 
-        {!iou.sourceExpenseId &&
-          (confirmDelete ? (
-            <div className="confirm">
-              <p>Delete this IOU{iou.payments.length ? ' and the repayments recorded on it' : ''}? This can't be undone.</p>
-              <div className="row">
-                <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
-                  Keep
-                </button>
-                <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
-                  Delete
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="sheet-actions">
-              <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)} aria-label="Delete IOU">
-                <TrashIcon size={20} />
+        {deleteError && <div className="error">{deleteError}</div>}
+        {confirmDelete ? (
+          <div className="confirm">
+            <p>
+              {!iou.sourceExpenseId
+                ? `Delete this IOU${iou.payments.length ? ' and the repayments recorded on it' : ''}?`
+                : paidForThem
+                  ? `Delete this, and the ${formatINR(iou.amount)} you paid? Your balance goes back to what it was.`
+                  : `This came from a split bill. Delete the whole bill${bill?.split ? ` of ${formatINR(bill.split.total)}` : ''} and every IOU on it?`}
+            </p>
+            <div className="row">
+              <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
+                Keep
               </button>
+              <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
+                Delete
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="sheet-actions">
+            <button type="button" className="btn danger" style={{ flex: 1, width: 'auto' }} onClick={() => setConfirmDelete(true)}>
+              <TrashIcon size={20} /> Delete
+            </button>
+            {!iou.sourceExpenseId && (
               <button type="button" className="btn ghost" onClick={onEdit}>
                 Edit details
               </button>
-            </div>
-          ))}
-        {iou.sourceExpenseId && <div className="hint center">Created by a split. Edit the bill in your logbook to change it.</div>}
+            )}
+          </div>
+        )}
+        {iou.sourceExpenseId && <div className="hint center">To change the amount or who's in it, open the bill in {trip.id ? 'the logbook' : 'Recent on Home, or in the Calendar'}.</div>}
       </div>
     </>
   );
@@ -201,7 +226,7 @@ function IouDetailsForm({
   iou?: Iou;
   direction?: IouDirection;
   onClose: () => void;
-  onSaved?: (message: string) => void;
+  onSaved?: (message: string, undo?: () => Promise<void>) => void;
 }) {
   const [direction, setDirection] = useState<IouDirection>(iou?.direction ?? presetDirection ?? 'iOwe');
   const [personId, setPersonId] = useState<string | undefined>(iou?.personId ?? (trip.people.length === 1 ? trip.people[0].id : undefined));
@@ -210,6 +235,12 @@ function IouDetailsForm({
   const [category, setCategory] = useState<CategoryId>(iou?.category ?? 'food');
   const [date, setDate] = useState(iou?.date ?? todayISO());
   const [error, setError] = useState('');
+  // New ones usually mean you've just paid; one you noted earlier is only changed if you say so.
+  const [paidNow, setPaidNow] = useState(!iou);
+  const remembered = localStorage.getItem(lastWalletKey(trip.id));
+  const [walletId, setWalletId] = useState<string | undefined>(trip.wallets.find((w) => w.id === remembered)?.id ?? trip.wallets[0]?.id);
+  const [busy, setBusy] = useState(false);
+  const paidFor = direction === 'owesMe' && paidNow;
 
   async function addBuddy(name: string) {
     const person = await addPersonTo(trip, name);
@@ -234,13 +265,17 @@ function IouDetailsForm({
       payments: iou?.payments ?? [],
       createdAt: iou?.createdAt ?? Date.now(),
     };
+    if (busy) return;
+    setBusy(true);
     try {
-      await saveIou(record);
+      if (paidFor) await savePaidFor(trip, record, walletId);
+      else await saveIou(record);
     } catch (err) {
+      setBusy(false);
       return setError(err instanceof LedgerError ? err.message : 'Could not save. Try again.');
     }
     const name = personName(trip, personId);
-    onSaved?.(direction === 'iOwe' ? `Noted: you owe ${name} ${formatINR(paise)}` : `Noted: ${name} owes you ${formatINR(paise)}`);
+    onSaved?.(direction === 'iOwe' ? `Noted: you owe ${name} ${formatINR(paise)}` : paidFor ? `Paid ${formatINR(paise)} for ${name}. They owe you all of it` : `Noted: ${name} owes you ${formatINR(paise)}`);
     onClose();
   }
 
@@ -287,9 +322,32 @@ function IouDetailsForm({
           <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Scooter rental" autoComplete="off" />
         </label>
 
-        {direction === 'iOwe' && (
+        {direction === 'owesMe' && (
+          <label className="toggle-row">
+            <span>
+              <b>I paid for this</b>
+              <small>{paidNow ? 'Takes it out of your balance now. It comes back when they pay you, and never counts as your spending.' : "Only notes it. Use this if the money is already out of your balance."}</small>
+            </span>
+            <input type="checkbox" className="switch" aria-label="I paid for this" checked={paidNow} onChange={(e) => setPaidNow(e.target.checked)} />
+          </label>
+        )}
+        {paidFor && trip.wallets.length > 0 && (
           <div className="field">
-            <span className="field-label">When you pay it back, file it under</span>
+            <span className="field-label">Paid from</span>
+            <div className="chips">
+              {trip.wallets.map((w) => (
+                <button type="button" key={w.id} className="chip" aria-pressed={walletId === w.id} onClick={() => setWalletId(w.id)}>
+                  <WalletIcon kind={w.kind} size={18} />
+                  {w.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(direction === 'iOwe' || paidFor) && (
+          <div className="field">
+            <span className="field-label">{paidFor ? 'What it was' : 'When you pay it back, file it under'}</span>
             <CategoryPicker value={category} onChange={setCategory} />
           </div>
         )}
@@ -300,7 +358,7 @@ function IouDetailsForm({
         </label>
 
         {error && <div className="error">{error}</div>}
-        <button type="submit" className="btn gold block">
+        <button type="submit" className="btn gold block" disabled={busy}>
           {iou ? 'Save changes' : 'Add IOU'}
         </button>
       </div>

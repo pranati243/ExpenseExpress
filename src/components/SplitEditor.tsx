@@ -77,6 +77,11 @@ export default function SplitEditor({ trip, total, draft, onChange, onAddBuddy, 
             />
           ))}
         </div>
+        {draft.payers.length === 1 && draft.payers[0] === ME && draft.participants.includes(ME) && draft.participants.length > 1 && (
+          <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => set({ participants: draft.participants.filter((w) => w !== ME) })}>
+            None of it was for me
+          </button>
+        )}
         <AddBuddy compact existing={trip.people} onAdd={onAddBuddy} />
       </div>
 

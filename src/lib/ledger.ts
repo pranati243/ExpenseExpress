@@ -1,6 +1,7 @@
 // Writes that touch expenses and IOUs together. Each runs in one transaction so the two never disagree.
 
-import { db, newId, type Expense, type Iou, type IouPayment, type Jar, type JarMove, type Trip } from '../db';
+import { CASH_WALLET } from './balance';
+import { db, ME, newId, type Expense, type Iou, type IouPayment, type Jar, type JarMove, type Trip } from '../db';
 import { purchaseMoves } from './jarStore';
 import { settleSplit } from './split';
 import { todayISO } from './dates';
@@ -72,7 +73,7 @@ export async function saveExpense(trip: Trip, expense: Expense): Promise<void> {
     }
     for (const old of linked) {
       if (keep.has(old.id)) continue;
-      if (old.payments.length) throw new LedgerError(`${personName(trip, old.personId)} has a payment recorded on this bill. Undo it in the Ledger first.`);
+      if (old.payments.length) throw new LedgerError(`${personName(trip, old.personId)} has a payment recorded on this bill. Untick that IOU first, then delete the bill.`);
       await db.ious.delete(old.id);
     }
   });
@@ -111,7 +112,7 @@ export async function deleteExpense(trip: Trip, expense: Expense): Promise<Delet
     }
     const linked = await db.ious.where('sourceExpenseId').equals(expense.id).toArray();
     const settled = linked.find((i) => i.payments.length > 0);
-    if (settled) throw new LedgerError(`${personName(trip, settled.personId)} has a payment recorded on this bill. Undo it in the Ledger first.`);
+    if (settled) throw new LedgerError(`${personName(trip, settled.personId)} has a payment recorded on this bill. Untick that IOU first, then delete the bill.`);
     await db.ious.bulkDelete(linked.map((i) => i.id));
     await db.expenses.delete(expense.id);
     return { expense: current, ious: linked };
@@ -133,12 +134,44 @@ export async function saveIou(iou: Iou): Promise<void> {
   await db.ious.put(iou);
 }
 
-/** Deletes a hand-made IOU along with any repayment expenses it created. */
-export async function deleteIou(iou: Iou): Promise<void> {
+/**
+ * You paid for something that was all theirs: logs the bill, so the money leaves your balance
+ * without counting as your spending, and they owe you all of it. Also turns an IOU you already
+ * noted into one, keeping anything they've paid back.
+ */
+export async function savePaidFor(trip: Trip, iou: Iou, walletId?: string): Promise<void> {
+  if (iou.amount < paidOf(iou)) throw new LedgerError('The amount is less than what has already been paid.');
+  const everyday = !trip.id;
+  const expense: Expense = {
+    id: newId(),
+    tripId: trip.id || undefined,
+    amount: iou.amount,
+    category: iou.category,
+    date: iou.date,
+    note: iou.reason,
+    split: { total: iou.amount, payers: [{ who: ME, amount: iou.amount }], shares: [{ who: iou.personId, amount: iou.amount }], mode: 'equal' },
+    ...(everyday ? (walletId === CASH_WALLET ? { method: 'cash' as const } : {}) : { walletId }),
+    createdAt: Date.now(),
+  };
   await db.transaction('rw', db.expenses, db.ious, async () => {
+    await db.ious.put({ ...iou, sourceExpenseId: expense.id });
+    await saveExpense(trip, expense);
+  });
+}
+
+/** Deletes a hand-made IOU along with any repayment expenses it created. Returns what's needed to undo it. */
+export async function deleteIou(iou: Iou): Promise<() => Promise<void>> {
+  return db.transaction('rw', db.expenses, db.ious, async () => {
     const expenseIds = iou.payments.map((p) => p.expenseId).filter((x): x is string => Boolean(x));
+    const expenses = (await db.expenses.bulkGet(expenseIds)).filter((x): x is Expense => Boolean(x));
     await db.expenses.bulkDelete(expenseIds);
     await db.ious.delete(iou.id);
+    return async () => {
+      await db.transaction('rw', db.expenses, db.ious, async () => {
+        await db.expenses.bulkPut(expenses);
+        await db.ious.put(iou);
+      });
+    };
   });
 }
 

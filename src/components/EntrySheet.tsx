@@ -202,8 +202,8 @@ export default function EntrySheet({
         {kind === 'out' && !isRepayment && (
           <label className="toggle-row">
             <span>
-              <b>Split with friends</b>
-              <small>You paid for others, or a friend paid for you</small>
+              <b>Split, or paid for someone</b>
+              <small>Friends or family share it, or owe you all of it</small>
             </span>
             <input type="checkbox" className="switch" aria-label="Split with friends" checked={splitOn} disabled={amountsLocked} onChange={(e) => setSplitOn(e.target.checked)} />
           </label>

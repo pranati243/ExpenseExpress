@@ -95,7 +95,7 @@ export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies
         </div>
       </motion.div>
       <p className="hint center" style={{ margin: '10px 8px 0' }}>
-        Tick an IOU when it's paid. What you owe joins your spending the moment you tick it.
+        Tick an IOU when it's paid. Tap it to see, change or delete it.
       </p>
 
       {balances.length > 0 && (
@@ -157,7 +157,7 @@ export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies
             iou={sheetIou}
             direction={sheet.direction}
             onClose={() => setSheet(null)}
-            onSaved={(m) => show(m)}
+            onSaved={(m, undo) => show(m, undo)}
           />
         )}
         {sheet?.kind === 'settle' && settleBalance && (
