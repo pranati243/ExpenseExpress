@@ -20,12 +20,13 @@ import { useHour, useToday } from '../lib/useToday';
 import AnimatedAmount from '../components/AnimatedAmount';
 import EntrySheet, { type EntryTarget } from '../components/EntrySheet';
 import MoneyRow from '../components/MoneyRow';
+import PurseSheet from '../components/PurseSheet';
 import Sticker from '../components/Sticker';
 import CoinDrop from '../components/CoinDrop';
 import Toast from '../components/Toast';
 import Fab from '../components/Fab';
 import { useToast } from '../components/useToast';
-import { CategoryIcon, CloseIcon, Coin, SearchIcon, TravelIcon } from '../components/icons';
+import { CategoryIcon, CloseIcon, Coin, PouchIcon, SearchIcon, TravelIcon } from '../components/icons';
 import { incomeSource } from '../lib/income';
 import { matches } from '../lib/search';
 import { lastBackupAt } from '../lib/prefs';
@@ -52,6 +53,7 @@ export default function Home() {
   const categories = useCategories();
   const [sheet, setSheet] = useState<EntryTarget | null>(null);
   const [query, setQuery] = useState('');
+  const [purseOpen, setPurseOpen] = useState(false);
   const [cashOpen, setCashOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const { toast, show, hide } = useToast();
@@ -159,7 +161,12 @@ export default function Home() {
           <div className="home-hello">
             {greeting(hour)}, <em>{profile.name}</em>
           </div>
-          <div className="home-date">{fromISO(today).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <div className="home-date">
+            {fromISO(today).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+            <button type="button" className="purse-btn" onClick={() => setPurseOpen(true)} aria-label="Secret purse">
+              <PouchIcon size={22} />
+            </button>
+          </div>
         </div>
         <Link to="/settings" className="home-avatar" aria-label="Settings">
           {profile.name.trim().charAt(0).toUpperCase()}
@@ -375,6 +382,18 @@ export default function Home() {
       <Toast toast={toast} onHide={hide} />
 
       <AnimatePresence>
+        {purseOpen && (
+          <PurseSheet
+            profile={profile}
+            bank={data.bank}
+            cash={data.cash}
+            onClose={() => setPurseOpen(false)}
+            onDone={(m, undo) => {
+              setPurseOpen(false);
+              show(m, undo);
+            }}
+          />
+        )}
         {cashOpen && (
           <CashSheet
             bank={data.bank}

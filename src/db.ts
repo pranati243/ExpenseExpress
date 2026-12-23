@@ -147,6 +147,15 @@ export interface JarMove {
   createdAt: number;
 }
 
+/** Money put into (+) or taken out of (−) the secret purse. */
+export interface PurseMove {
+  id: string;
+  amount: number;
+  date: string;
+  note: string;
+  createdAt: number;
+}
+
 /** You, and the starting point of your balance. One row, id 'me'. */
 export interface Profile {
   id: 'me';
@@ -158,6 +167,8 @@ export interface Profile {
   setupDate: string;
   /** Set once you track cash. Only entries logged after `since` move it; earlier ones all came from the bank side. */
   cash?: { start: number; since: number };
+  /** Emergency money, deliberately left out of every total. */
+  purse?: PurseMove[];
   /** Day of the month your money arrives; months run from this day to the day before it. */
   payday: number;
   /** Most you want to spend on everyday things in a month (trips not included), in paise. */

@@ -120,7 +120,7 @@ function checkJarMove(m: unknown): m is JarMove {
 }
 
 function checkProfile(p: unknown): p is Profile {
-  return isObj(p) && p.id === 'me' && isStr(p.name) && isInt(p.startBalance) && isInt(p.payday) && (p.cash === undefined || (isObj(p.cash) && isInt(p.cash.start) && isInt(p.cash.since)));
+  return isObj(p) && p.id === 'me' && isStr(p.name) && isInt(p.startBalance) && isInt(p.payday) && (p.cash === undefined || (isObj(p.cash) && isInt(p.cash.start) && isInt(p.cash.since))) && (p.purse === undefined || (Array.isArray(p.purse) && p.purse.every((m) => isObj(m) && isStr(m.id) && isInt(m.amount) && isDate(m.date))));
 }
 
 function checkIou(i: unknown): i is Iou {

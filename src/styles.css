@@ -4764,6 +4764,55 @@ textarea.input {
   font-size: 21px;
 }
 
+/* ================= Secret purse ================= */
+
+.home-date {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.purse-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  /* A finger-sized target that doesn't make the row taller. */
+  width: 44px;
+  height: 44px;
+  margin: -12px 0;
+  color: #8c6a2f;
+}
+
+.purse-btn:active {
+  transform: scale(0.9);
+}
+
+.purse-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+  color: #8c6a2f;
+  text-align: left;
+}
+
+.purse-hero b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.purse-hero small {
+  color: var(--gold-ink);
+  font-size: 13px;
+}
+
 /* ================= Dishtribute ================= */
 
 .tabs.modes .tab {
