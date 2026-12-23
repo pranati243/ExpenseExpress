@@ -1,3 +1,5 @@
+import { applyTheme } from './theme';
+
 /** Fades out the loading coin (it lives in index.html) once a screen has something to show. */
 export function hideLoader(): void {
   const loader = document.getElementById('loader');
@@ -10,6 +12,7 @@ export function hideLoader(): void {
       return;
     }
     loader.classList.add('gone');
+    applyTheme();
     window.setTimeout(() => loader.remove(), 300);
   };
   requestAnimationFrame(check);

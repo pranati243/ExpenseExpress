@@ -12,25 +12,27 @@ function read(): ThemeChoice {
   return v === 'light' || v === 'dark' ? v : 'auto';
 }
 
-function apply(): void {
+export function applyTheme(): void {
   const choice = read();
   const dark = choice === 'dark' || (choice === 'auto' && system.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  // The loader is blue in both themes and hands over when it goes.
+  if (document.querySelector('#loader:not(.gone)')) return;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121211' : '#f1f1ee');
 }
 
 /** Keeps the app in step with the phone when it's set to Auto. */
 export function startTheme(): void {
-  apply();
-  system.addEventListener('change', apply);
+  applyTheme();
+  system.addEventListener('change', applyTheme);
   // An installed app is resumed rather than restarted, and can miss the change while it's away.
-  document.addEventListener('visibilitychange', apply);
+  document.addEventListener('visibilitychange', applyTheme);
 }
 
 export function setTheme(choice: ThemeChoice): void {
   if (choice === 'auto') localStorage.removeItem(KEY);
   else localStorage.setItem(KEY, choice);
-  apply();
+  applyTheme();
   listeners.forEach((l) => l());
 }
 
