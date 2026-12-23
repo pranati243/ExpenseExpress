@@ -68,6 +68,7 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 - A trip can be paid from a piggy bank: its spends use up that jar before your free money. Home shows the trip you're on (or the next one within a month) and nudges for a backup after two weeks.
 - Friends tab: IOUs with friends outside trips (tick to settle, part payments, settle up), and everyday bills can be split with friends from the Spend sheet. It reuses the trip ledger: what you owe counts as spending when you tick it; money paid back goes into your balance.
 - Calendar shows each day (trip days underlined in gold); Trips live in their own tab and stay out of the monthly figures.
+- Dark mode follows the phone; Settings → Appearance can fix it to light or dark. Colours are variables at the top of `src/styles.css`.
 - Settings: name, balance correction, monthly income, when your month starts, categories, backup.
 
 ## Build phases

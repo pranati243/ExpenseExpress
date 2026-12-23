@@ -183,7 +183,7 @@ export default function Calendar() {
         <span>
           <i className="trip-bar" /> trip days
         </span>
-        <span>darker = spent more</span>
+        <span>stronger blue = spent more</span>
       </div>
 
       <div className="section-label">{selected === today ? 'Today' : formatDay(selected)}</div>

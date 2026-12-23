@@ -123,7 +123,7 @@ export default function CategoryEditor({
               <button type="button" className="btn ghost" onClick={() => setDeleting(null)}>
                 Keep
               </button>
-              <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={confirmDelete}>
+              <button type="button" className="btn" style={{ background: 'var(--stamp-fill)', color: '#fff' }} onClick={confirmDelete}>
                 Remove
               </button>
             </div>

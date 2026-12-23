@@ -79,7 +79,7 @@ export default function SubtypeEditor({
               <button
                 type="button"
                 className="btn"
-                style={{ background: 'var(--stamp)', color: '#fff' }}
+                style={{ background: 'var(--stamp-fill)', color: '#fff' }}
                 onClick={async () => {
                   await deleteSubtype(subtype!.id);
                   onDone(null);

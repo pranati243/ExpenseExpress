@@ -185,7 +185,7 @@ export default function AutopaySheet({ rule, onClose, onDone }: { rule?: Recurri
               <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
                 Keep
               </button>
-              <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
+              <button type="button" className="btn" style={{ background: 'var(--stamp-fill)', color: '#fff' }} onClick={remove}>
                 Remove
               </button>
             </div>

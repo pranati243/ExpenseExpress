@@ -183,7 +183,7 @@ function IouView({ trip, iou, onClose, onEdit, onSaved }: { trip: Trip; iou: Iou
               <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
                 Keep
               </button>
-              <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
+              <button type="button" className="btn" style={{ background: 'var(--stamp-fill)', color: '#fff' }} onClick={remove}>
                 Delete
               </button>
             </div>

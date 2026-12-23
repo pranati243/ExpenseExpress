@@ -10,6 +10,7 @@ import { formatPeriod, periodOf } from '../lib/periods';
 import { lastBackupAt } from '../lib/prefs';
 import { nextDue, startAfterDayChange } from '../lib/recurring';
 import { useMoney } from '../lib/useMoney';
+import { setTheme, useThemeChoice } from '../lib/theme';
 import { useProfile } from '../lib/useProfile';
 import BackupSheet from '../components/BackupSheet';
 import CategoriesSheet from '../components/CategoriesSheet';
@@ -23,6 +24,7 @@ export default function Settings() {
   const navigate = useNavigate();
   const profile = useProfile();
   const money = useMoney();
+  const theme = useThemeChoice();
   const incomeRules = useLiveQuery(() => db.recurring.where('kind').equals('in').sortBy('createdAt'), []);
   const [sheet, setSheet] = useState<'categories' | 'backup' | 'plan' | 'cash' | null>(null);
   const { toast, show, hide } = useToast();
@@ -83,6 +85,25 @@ export default function Settings() {
             </select>
           </label>
           <div className="hint">This month: {formatPeriod(periodOf(todayISO(), profile.payday))}. Usually the day your money arrives.</div>
+        </section>
+
+        <section className="settings-card">
+          <span className="field-label">Appearance</span>
+          <div className="tabs" role="radiogroup" aria-label="Appearance">
+            {(
+              [
+                ['auto', 'Auto'],
+                ['light', 'Light'],
+                ['dark', 'Dark'],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" role="radio" className="tab" aria-checked={theme === id} aria-selected={theme === id} onClick={() => setTheme(id)}>
+                {theme === id && <motion.span layoutId="theme-pill" className="tab-pill" />}
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="hint">{theme === 'auto' ? 'Follows your phone.' : `Always ${theme}, whatever your phone is set to.`}</div>
         </section>
 
         <section className="settings-card links">
@@ -316,7 +337,7 @@ function IncomeRuleForm({ rule, onDone }: { rule?: Recurring; onDone: (message?:
               <button
                 type="button"
                 className="btn"
-                style={{ background: 'var(--stamp)', color: '#fff' }}
+                style={{ background: 'var(--stamp-fill)', color: '#fff' }}
                 onClick={async () => {
                   await db.recurring.delete(rule!.id);
                   onDone('Removed');

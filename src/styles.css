@@ -7,6 +7,28 @@
 
   color-scheme: light;
 
+  /* Same hue doing two jobs: --accent and --stamp are for text and lines, the -fill ones sit
+     behind white text. Dark mode needs them apart. */
+  --accent-fill: #2743e8;
+  --accent-icon: #2743e8;
+  --stamp-fill: #cc2f16;
+  /* Text on an --ink background. */
+  --on-ink: #ffffff;
+  --on-ink-soft: #a9a9a1;
+  /* Black label tape. */
+  --label: #141413;
+  /* A surface on top of a card or track. */
+  --raised: #ffffff;
+  --fab-ring: #ffffff;
+  --tab-off: #6d6d66;
+  --tab-pop: #c4c4bc;
+  --tab-ink: #a3a39b;
+  --purse: #8c6a2f;
+  --chart-light: #93a3f6;
+  --chart-over: #d93a1f;
+  --chart-grid: #e8e8e3;
+  --chart-pre: #c98a00;
+
   --ink: #141413;
 
   --ink-2: #33332f;
@@ -64,6 +86,81 @@
   --radius-sm: 14px;
 
   --shadow: 0 1px 2px rgba(20, 20, 19, 0.05), 0 10px 24px -18px rgba(20, 20, 19, 0.35);
+}
+
+/* ---------- Dark ---------- */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ink: #f2f2ed;
+  --ink-2: #dcdcd5;
+  --ink-soft: #b8b8b0;
+  --muted: #979790;
+  --paper: #121211;
+  --paper-2: #2b2b28;
+  --card: #1e1e1c;
+  --line: #33332f;
+  --line-strong: #5a5a54;
+
+  --accent: #9dacff;
+  --accent-fill: #3650e6;
+  --accent-icon: #7288ff;
+  --accent-soft: #252b4d;
+  --accent-light: #5468c9;
+  --track: #2c3150;
+
+  --pos: #55cf96;
+  --pos-soft: #143526;
+  --field-trip: #0d5a44;
+
+  --gold-deep: #e0a92e;
+  --gold-ink: #f3d27a;
+  --gold-soft: #3a3014;
+  --stamp: #ff8f7a;
+  --stamp-fill: #cf3c24;
+  --stamp-soft: #43201a;
+  --amber: #f0a04b;
+
+  --on-ink: #141413;
+  --on-ink-soft: #55554f;
+  --label: #45453f;
+  --raised: #44443f;
+  --fab-ring: #1e1e1c;
+  --tab-off: #979790;
+  --tab-pop: #55554f;
+  --tab-ink: #74746c;
+  --purse: #d9a441;
+  --chart-light: #5468c9;
+  --chart-over: #f0644b;
+  --chart-grid: #2f2f2b;
+  --chart-pre: #d99a1c;
+
+  /* The dark parts of the drawn objects turn light, and the see-through parts turn dark. */
+  --icon-ink: #dcdcd4;
+  --icon-cut: #1e1e1c;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -18px rgba(0, 0, 0, 0.7);
+}
+
+/* Category colours were picked for white; lift them a little on dark. */
+:root[data-theme='dark'] :is([style*='--c:'], [style*='--c :']) {
+  --c-shown: color-mix(in srgb, var(--c) 76%, #fff);
+}
+
+/* The page behind is as dark as the sheet, so give the sheet an edge. */
+:root[data-theme='dark'] .sheet {
+  box-shadow: 0 0 0 1px var(--line), 0 -12px 30px -12px #000;
+}
+
+/* Gold panels stay gold, so what's on them stays dark. */
+:root[data-theme='dark'] :is(.goals-summary, .wish-card.full) {
+  --ink: #141413;
+  --ink-soft: #55554f;
+  --stamp: #b32610;
+  --icon-ink: #141413;
+  --icon-cut: #fff;
+  color: #141413;
 }
 
 *,
@@ -305,7 +402,7 @@ h3 {
   height: 52px;
   border-radius: 16px;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-ink);
   box-shadow: none;
 }
 
@@ -323,7 +420,7 @@ h3 {
 }
 
 .btn.gold {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #fff;
   box-shadow: none;
 }
@@ -479,7 +576,7 @@ h3 {
   text-transform: lowercase;
   font-size: 12px;
   color: #fff;
-  background: #141413;
+  background: var(--label);
   border: 0;
   border-radius: 2px;
   padding: 3px 8px;
@@ -687,7 +784,7 @@ textarea.input {
 .chip[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .cat-grid {
@@ -715,13 +812,13 @@ textarea.input {
 .cat-tile .cat-dot {
   display: grid;
   place-items: center;
-  color: var(--c);
+  color: var(--c-shown, var(--c));
   width: 46px;
   height: 46px;
 }
 
 .cat-tile[aria-pressed='true'] {
-  border-color: var(--c);
+  border-color: var(--c-shown, var(--c));
   background: color-mix(in srgb, var(--c) 9%, var(--card));
 }
 
@@ -758,7 +855,7 @@ textarea.input {
 .tab-pill {
   position: absolute;
   inset: 0;
-  background: var(--card);
+  background: var(--raised);
   box-shadow: 0 1px 3px rgba(20, 20, 19, 0.18);
   z-index: -1;
   border-radius: 12px;
@@ -1069,7 +1166,7 @@ textarea.input {
 .meter > div {
   height: 100%;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 /* Timeline */
@@ -1142,7 +1239,7 @@ textarea.input {
   height: 40px;
   display: grid;
   place-items: center;
-  color: var(--c);
+  color: var(--c-shown, var(--c));
 }
 
 .entry-main {
@@ -1195,7 +1292,7 @@ textarea.input {
   height: 66px;
   background: var(--gold);
   color: #141413;
-  box-shadow: 0 0 0 5px #fff, 0 10px 20px -4px rgba(20, 20, 19, 0.45);
+  box-shadow: 0 0 0 5px var(--fab-ring), 0 10px 20px -4px rgba(20, 20, 19, 0.45);
 }
 
 .fab::before {
@@ -1432,7 +1529,7 @@ textarea.input {
 
 .chip[aria-pressed='true'] .avatar {
   background: var(--gold);
-  color: var(--ink);
+  color: #141413;
 }
 
 .chip.buddy button {
@@ -1521,7 +1618,7 @@ textarea.input {
 }
 
 .switch:checked {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .switch:checked::after {
@@ -1707,7 +1804,7 @@ textarea.input {
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--stamp);
+  background: var(--stamp-fill);
   color: #fff;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -2036,7 +2133,7 @@ textarea.input {
 }
 
 .iou-summary .meter > div {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .detail-list {
@@ -2322,7 +2419,7 @@ textarea.input {
   flex: none;
   display: inline-grid;
   place-items: center;
-  color: var(--c);
+  color: var(--c-shown, var(--c));
 }
 
 /* Ranked bars (a meter list: name and figure, bar underneath) */
@@ -2465,7 +2562,7 @@ textarea.input {
   position: absolute;
   transform: translateX(-50%);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 12px;
@@ -2482,7 +2579,7 @@ textarea.input {
 }
 
 .viz-tip span {
-  color: rgba(255, 255, 255, 0.75);
+  opacity: 0.75;
 }
 
 .day-chart .link-btn {
@@ -2693,7 +2790,7 @@ textarea.input {
   text-transform: lowercase;
   font-size: 12px;
   color: #fff;
-  background: #141413;
+  background: var(--label);
   border: 0;
   border-radius: 2px;
   padding: 3px 8px;
@@ -2844,7 +2941,7 @@ textarea.input {
   flex: none;
   display: grid;
   place-items: center;
-  color: var(--c);
+  color: var(--c-shown, var(--c));
 }
 
 .cat-list-row .cat-dot {
@@ -2975,7 +3072,7 @@ textarea.input {
 .mode-pick[aria-checked='true'] {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /* Expandable ranked rows */
@@ -3174,7 +3271,7 @@ textarea.input {
   gap: 12px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #fff;
   font-size: 14px;
   box-shadow: 0 10px 24px -10px rgba(20, 20, 19, 0.6);
@@ -3204,7 +3301,7 @@ textarea.input {
   flex: none;
   display: flex;
   padding: 0 max(6px, calc(50% - 280px)) max(calc(var(--safe-bottom) - 10px), 4px);
-  background: #fff;
+  background: var(--card);
   border-top: 1px solid var(--line);
 }
 
@@ -3219,13 +3316,13 @@ textarea.input {
   text-decoration: none;
   font-size: 11.5px;
   font-weight: 600;
-  color: #85857d;
+  color: var(--tab-off);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  --icon-cut: #fff;
-  --icon-pop: #c4c4bc;
-  --icon-ink: #a3a39b;
+  --icon-cut: var(--card);
+  --icon-pop: var(--tab-pop);
+  --icon-ink: var(--tab-ink);
 }
 
 .tabbar-item svg {
@@ -3242,17 +3339,17 @@ textarea.input {
   width: 44px;
   height: 3px;
   border-radius: 0 0 3px 3px;
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .tabbar-item.on {
   color: var(--ink);
   --icon-pop: var(--gold);
-  --icon-ink: #141413;
+  --icon-ink: var(--ink);
 }
 
 .tabbar-item.on svg {
-  color: var(--accent);
+  color: var(--accent-icon);
   animation: tab-land 0.38s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
@@ -3390,7 +3487,7 @@ textarea.input {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   flex: none;
 }
 
@@ -3486,7 +3583,7 @@ textarea.input {
 .cal-heat {
   position: absolute;
   inset: 0;
-  background: var(--accent);
+  background: var(--accent-fill);
   pointer-events: none;
 }
 
@@ -3586,7 +3683,7 @@ textarea.input {
 }
 
 .onboard-dots span.on {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .onboard-dots span.done {
@@ -3934,7 +4031,7 @@ textarea.input {
 }
 
 .limit-bar .used {
-  background: var(--accent);
+  background: var(--accent-fill);
   border-radius: 999px 0 0 999px;
 }
 
@@ -3943,7 +4040,7 @@ textarea.input {
 }
 
 .limit-card.over .limit-bar .used {
-  background: var(--stamp);
+  background: var(--stamp-fill);
 }
 
 .limit-bar .upcoming {
@@ -3973,7 +4070,7 @@ textarea.input {
 }
 
 .sw.used {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .sw.upcoming {
@@ -4093,7 +4190,7 @@ textarea.input {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .ready-tag {
@@ -4399,8 +4496,8 @@ textarea.input {
 /* On ink, the see-through parts are ink and the dark parts turn grey. */
 .chip[aria-pressed='true'],
 .mode-pick[aria-checked='true'] {
-  --icon-cut: #141413;
-  --icon-ink: #a9a9a1;
+  --icon-cut: var(--ink);
+  --icon-ink: var(--on-ink-soft);
 }
 
 .hero {
@@ -4458,7 +4555,7 @@ textarea.input {
 }
 
 .balance-card {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .balance-card .sticker {
@@ -4547,7 +4644,7 @@ textarea.input {
   width: 21px;
   height: 21px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--raised);
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(20, 20, 19, 0.25);
 }
@@ -4651,7 +4748,7 @@ textarea.input {
   height: 68px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--c) 13%, var(--card));
-  color: var(--c);
+  color: var(--c-shown, var(--c));
 }
 
 .balance-card .balance-big {
@@ -4750,8 +4847,8 @@ textarea.input {
 .pockets span {
   padding: 9px 13px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
   font-size: 13.5px;
 }
 
@@ -4780,7 +4877,7 @@ textarea.input {
   width: 44px;
   height: 44px;
   margin: -12px 0;
-  color: #8c6a2f;
+  color: var(--purse);
 }
 
 .purse-btn:active {
@@ -4795,7 +4892,7 @@ textarea.input {
   padding: 16px;
   border-radius: var(--radius);
   background: var(--gold-soft);
-  color: #8c6a2f;
+  color: var(--purse);
   text-align: left;
 }
 

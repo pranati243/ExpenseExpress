@@ -12,6 +12,18 @@
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <link rel="icon" href="logo.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon-180x180.png" />
+    <script>
+      // Before the first paint, so dark mode never flashes white. Same rule as src/lib/theme.ts.
+      (function () {
+        var t = null;
+        try {
+          t = localStorage.getItem('ee:theme');
+        } catch (e) {}
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (dark) document.querySelector('meta[name="theme-color"]').content = '#121211';
+      })();
+    </script>
     <title>ExpenseExpress</title>
   </head>
   <body>

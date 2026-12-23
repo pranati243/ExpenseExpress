@@ -295,7 +295,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
                 <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>
                   Keep it
                 </button>
-                <button type="button" className="btn" style={{ background: 'var(--stamp)', color: '#fff' }} onClick={remove}>
+                <button type="button" className="btn" style={{ background: 'var(--stamp-fill)', color: '#fff' }} onClick={remove}>
                   Delete trip
                 </button>
               </div>

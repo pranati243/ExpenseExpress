@@ -120,7 +120,7 @@ function JarForm({ jar, kind: presetKind, onClose, onDone }: { jar?: Jar; kind?:
               <button
                 type="button"
                 className="btn"
-                style={{ background: 'var(--stamp)', color: '#fff' }}
+                style={{ background: 'var(--stamp-fill)', color: '#fff' }}
                 onClick={async () => {
                   await deleteJar(jar!.id);
                   onDone(`${jar!.name} deleted`);
@@ -343,8 +343,8 @@ export function JarGlass({ pct, icon, size = 64 }: { pct: number; icon: IconName
           <path d="M12 14h24v24a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V14Z" />
         </clipPath>
       </defs>
-      <rect x="15" y="6" width="18" height="6" rx="2" fill="#141413" />
-      <path d="M12 14h24v24a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V14Z" fill="#eef1ff" stroke="#141413" strokeWidth="2" />
+      <rect x="15" y="6" width="18" height="6" rx="2" fill="var(--icon-ink, #141413)" />
+      <path d="M12 14h24v24a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V14Z" fill="#eef1ff" stroke="var(--icon-ink, #141413)" strokeWidth="2" />
       <g clipPath="url(#jarclip)">
         <motion.rect x="12" width="24" fill="#ffc928" initial={{ y: 44, height: 0 }} animate={{ y: 44 - h, height: h }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
         <motion.path d="M12 0q3-2 6 0t6 0 6 0 6 0v2H12Z" fill="#ffe08a" initial={{ y: 44 }} animate={{ y: 44 - h - 1 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />

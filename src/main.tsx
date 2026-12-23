@@ -8,9 +8,11 @@ import './styles.css';
 import App from './App.tsx';
 import { requestPersistentStorage } from './db.ts';
 import { startUpdateChecks } from './lib/appUpdate.ts';
+import { startTheme } from './lib/theme.ts';
 
 requestPersistentStorage();
 startUpdateChecks();
+startTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
