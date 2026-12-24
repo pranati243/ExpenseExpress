@@ -24,6 +24,8 @@
   --tab-pop: #c4c4bc;
   --tab-ink: #a3a39b;
   --purse: #8c6a2f;
+  --love: #b0214b;
+  --love-soft: #ffe1e9;
   --chart-light: #93a3f6;
   --chart-over: #d93a1f;
   --chart-grid: #e8e8e3;
@@ -131,6 +133,8 @@
   --tab-pop: #55554f;
   --tab-ink: #74746c;
   --purse: #d9a441;
+  --love: #ffa3ba;
+  --love-soft: #4a2230;
   --chart-light: #5468c9;
   --chart-over: #f0644b;
   --chart-grid: #2f2f2b;
@@ -1937,10 +1941,36 @@ textarea.input {
   padding: 12px 14px;
 }
 
-.buddy-card.in {
+.buddy-card.out {
 }
 
-.buddy-card.out {
+.buddy-card.in {
+  flex-wrap: wrap;
+}
+
+.buddy-actions {
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.buddy-actions .btn {
+  flex: 1;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.buddy-actions p {
+  flex: 0 0 100%;
+  margin: 0;
+  font-size: 14px;
+}
+
+.btn.love {
+  background: var(--love-soft);
+  color: var(--love);
+  --icon-cut: #fff;
 }
 
 .buddy-main {
@@ -4392,6 +4422,7 @@ textarea.input {
 
 /* Friends */
 .friends-card {
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;

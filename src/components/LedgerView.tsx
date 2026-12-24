@@ -2,10 +2,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { Iou, IouDirection, Trip } from '../db';
 import { formatShort } from '../lib/dates';
-import { balancesByPerson, isSettled, paidOf, personName, remainingOf, removePayments, settleRest, undoSettlement, type PersonBalance } from '../lib/ledger';
+import { balancesByPerson, isSettled, paidOf, personName, remainingOf, removePayments, settleRest, settleUpWith, undoSettlement, type PersonBalance } from '../lib/ledger';
 import { formatINR } from '../lib/money';
 import { initials } from '../lib/people';
 import CoinCheck from './CoinCheck';
+import { CategoryIcon } from './icons';
 import { lastWalletKey } from '../lib/prefs';
 import IouSheet from './IouSheet';
 import SettleSheet from './SettleSheet';
@@ -23,12 +24,14 @@ export interface LedgerViewProps {
   header: React.ReactNode;
   buddiesLabel?: string;
   /** Extra class for the add button, e.g. to sit above the tab bar. */
+  /** Shown after the balances: managing your friends list. */
+  people?: React.ReactNode;
   /** On a screen with the tab bar. */
   withTabs?: boolean;
 }
 
 /** The IOU ledger: totals, a card per person with Settle up, and tick-off lists. Used by trips and Friends. */
-export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies', withTabs = false }: LedgerViewProps) {
+export default function LedgerView({ trip, ious, header, people, buddiesLabel = 'Buddies', withTabs = false }: LedgerViewProps) {
   const [sheet, setSheet] = useState<SheetState>(null);
   const [showSettled, setShowSettled] = useState(false);
   const { toast, show, hide } = useToast();
@@ -103,11 +106,18 @@ export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies
           <div className="section-label">{buddiesLabel}</div>
           <div className="buddies">
             {balances.map((b) => (
-              <BuddyCard key={b.personId} trip={trip} balance={b} onSettle={() => setSheet({ kind: 'settle', personId: b.personId })} />
+              <BuddyCard key={b.personId} trip={trip} balance={b} onSettle={() => setSheet({ kind: 'settle', personId: b.personId })}
+                onLetGo={async () => {
+                  const record = await settleUpWith(trip, b.personId, undefined, true);
+                  show(`Let go of ${formatINR(b.net)} from ${personName(trip, b.personId)}`, () => undoSettlement(record));
+                }}
+              />
             ))}
           </div>
         </>
       )}
+
+      {people}
 
       <IouSection
         title="You owe"
@@ -177,7 +187,9 @@ export default function LedgerView({ trip, ious, header, buddiesLabel = 'Buddies
   );
 }
 
-function BuddyCard({ trip, balance, onSettle }: { trip: Trip; balance: PersonBalance; onSettle: () => void }) {
+function BuddyCard({ trip, balance, onSettle, onLetGo }: { trip: Trip; balance: PersonBalance; onSettle: () => void; onLetGo: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
   const name = personName(trip, balance.personId);
   const tone = balance.net > 0 ? 'in' : balance.net < 0 ? 'out' : '';
   return (
@@ -190,9 +202,40 @@ function BuddyCard({ trip, balance, onSettle }: { trip: Trip; balance: PersonBal
           {balance.youOwe > 0 && balance.theyOwe > 0 ? ' net' : ''}
         </small>
       </div>
-      <button type="button" className="btn ghost small" onClick={onSettle}>
-        Settle up
-      </button>
+      {asking && balance.net > 0 ? (
+        <div className="buddy-actions">
+          <p>
+            Let {name} off {formatINR(balance.net)}? They won't owe you anything.
+          </p>
+          <button type="button" className="btn ghost small" onClick={() => setAsking(false)}>
+            Keep it
+          </button>
+          <button
+            type="button"
+            className="btn love small"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onLetGo();
+              setBusy(false);
+              setAsking(false);
+            }}
+          >
+            <CategoryIcon icon="heart" size={18} /> Yes, let it go
+          </button>
+        </div>
+      ) : (
+        <div className={balance.net > 0 ? 'buddy-actions' : undefined}>
+          <button type="button" className="btn ghost small" onClick={onSettle}>
+            Settle up
+          </button>
+          {balance.net > 0 && (
+            <button type="button" className="btn love small" onClick={() => setAsking(true)}>
+              <CategoryIcon icon="heart" size={18} /> Let it go
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

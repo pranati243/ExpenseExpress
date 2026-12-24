@@ -35,9 +35,10 @@ export default function Friends() {
   const suggestions = [...new Set(tripNames.map((n) => n.trim()))].filter((n) => n && !known.has(n.toLowerCase())).slice(0, 8);
 
   const header = (
-    <>
       <PageHead title="Friends" sticker="chai">Who owes you and who you owe, outside trips. Split an everyday bill from the coin button on Home, or add an IOU here.</PageHead>
+  );
 
+  const people = (
       <section className="friends-card">
         <div className="friends-head">
           <span className="field-label">Your friends</span>
@@ -72,8 +73,7 @@ export default function Friends() {
           </div>
         )}
       </section>
-    </>
   );
 
-  return <LedgerView trip={group} ious={ious} header={header} buddiesLabel="Balances" withTabs />;
+  return <LedgerView trip={group} ious={ious} header={header} people={people} buddiesLabel="Balances" withTabs />;
 }
