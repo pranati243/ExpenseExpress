@@ -682,3 +682,14 @@ export const UmbrellaObject = (p: ObjectProps) => (
     <path d="M16 4q5.5 4 4.7 13.5-2.4-2.5-4.7 0-2.3-2.5-4.7 0Q10.5 8 16 4Z" fill={POP} />
   </Obj>
 );
+
+/** Letting an IOU go: a balloon drifting off with its string loose. */
+export const BalloonObject = (p: ObjectProps) => (
+  <Obj {...p}>
+    <path d="M17 22.5q-4 2.5 0 4.5t-1 4" stroke="currentColor" strokeWidth="1.9" {...line} />
+    <path d="m17 19.5 3.3 4.5h-6.6Z" />
+    <path d="M17 1q9 0 9 9.5 0 7-9 11-9-4-9-11Q8 1 17 1Z" />
+    <path d="M20 1.5q6 1.5 6 9 0 7-9 11Q24 12 20 1.5Z" {...shade} />
+    <path d="M11.8 10.5q0-4.5 3.5-5.7" stroke={CUT} strokeWidth="2.2" {...line} />
+  </Obj>
+);

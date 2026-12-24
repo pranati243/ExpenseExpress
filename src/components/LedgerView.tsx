@@ -6,7 +6,7 @@ import { balancesByPerson, isSettled, paidOf, personName, remainingOf, removePay
 import { formatINR } from '../lib/money';
 import { initials } from '../lib/people';
 import CoinCheck from './CoinCheck';
-import { CategoryIcon } from './icons';
+import { BalloonIcon } from './icons';
 import { lastWalletKey } from '../lib/prefs';
 import IouSheet from './IouSheet';
 import SettleSheet from './SettleSheet';
@@ -212,7 +212,7 @@ function BuddyCard({ trip, balance, onSettle, onLetGo }: { trip: Trip; balance: 
           </button>
           <button
             type="button"
-            className="btn love small"
+            className="btn let-go small"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -221,7 +221,7 @@ function BuddyCard({ trip, balance, onSettle, onLetGo }: { trip: Trip; balance: 
               setAsking(false);
             }}
           >
-            <CategoryIcon icon="heart" size={18} /> Yes, let it go
+            <BalloonIcon size={18} /> Yes, let it go
           </button>
         </div>
       ) : (
@@ -230,8 +230,8 @@ function BuddyCard({ trip, balance, onSettle, onLetGo }: { trip: Trip; balance: 
             Settle up
           </button>
           {balance.net > 0 && (
-            <button type="button" className="btn love small" onClick={() => setAsking(true)}>
-              <CategoryIcon icon="heart" size={18} /> Let it go
+            <button type="button" className="btn let-go small" onClick={() => setAsking(true)}>
+              <BalloonIcon size={18} /> Let it go
             </button>
           )}
         </div>

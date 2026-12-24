@@ -4,7 +4,7 @@ import { personName, settleUpWith, type PersonBalance } from '../lib/ledger';
 import { formatINR } from '../lib/money';
 import { initials } from '../lib/people';
 import { lastWalletKey } from '../lib/prefs';
-import { CategoryIcon, CloseIcon, WalletIcon } from './icons';
+import { BalloonIcon, CloseIcon, WalletIcon } from './icons';
 import Sheet from './Sheet';
 
 interface Props {
@@ -87,8 +87,8 @@ export default function SettleSheet({ trip, balance, onClose, onDone }: Props) {
         </button>
         {net > 0 && (
           <>
-            <button type="button" className="btn love block" onClick={() => confirm(true)} disabled={busy}>
-              <CategoryIcon icon="heart" size={22} /> Let it go
+            <button type="button" className="btn let-go block" onClick={() => confirm(true)} disabled={busy}>
+              <BalloonIcon size={22} /> Let it go
             </button>
             <div className="hint center">For when {formatINR(net)} isn't worth asking for. No money comes in, and what you paid counts as your own spending.</div>
           </>

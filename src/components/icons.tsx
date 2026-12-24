@@ -94,6 +94,7 @@ export function CategoryIcon({ icon, ...p }: IconProps & { icon: IconName }) {
   return <Icon {...p} />;
 }
 
+export const BalloonIcon = O.BalloonObject;
 export const CashIcon = O.CashObject;
 export const CardIcon = O.CardObject;
 export const PhonePayIcon = O.ScanObject;

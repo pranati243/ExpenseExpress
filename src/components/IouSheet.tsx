@@ -12,7 +12,7 @@ import { formatINR, parseINR, toInputString } from '../lib/money';
 import AddBuddy from './AddBuddy';
 import { initials } from '../lib/people';
 import { lastWalletKey } from '../lib/prefs';
-import { CategoryIcon, CloseIcon, TrashIcon, WalletIcon } from './icons';
+import { BalloonIcon, CloseIcon, TrashIcon, WalletIcon } from './icons';
 import Sheet from './Sheet';
 
 interface Props {
@@ -176,8 +176,8 @@ function IouView({ trip, iou, onClose, onEdit, onSaved }: { trip: Trip; iou: Iou
             <button type="button" className="btn gold block" onClick={record}>
               {parseINR(amount) === left ? (iOwe ? 'Paid in full' : 'Received in full') : 'Record part payment'}
             </button>
-            <button type="button" className="btn love block" onClick={letGo}>
-              <CategoryIcon icon="heart" size={22} />
+            <button type="button" className="btn let-go block" onClick={letGo}>
+              <BalloonIcon size={22} />
               {iOwe ? 'They let it go' : 'Let it go'}
             </button>
             <div className="hint center">

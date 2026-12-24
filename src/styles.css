@@ -24,8 +24,8 @@
   --tab-pop: #c4c4bc;
   --tab-ink: #a3a39b;
   --purse: #8c6a2f;
-  --love: #b0214b;
-  --love-soft: #ffe1e9;
+  --let-go: #b0214b;
+  --let-go-soft: #ffe1e9;
   --chart-light: #93a3f6;
   --chart-over: #d93a1f;
   --chart-grid: #e8e8e3;
@@ -133,8 +133,8 @@
   --tab-pop: #55554f;
   --tab-ink: #74746c;
   --purse: #d9a441;
-  --love: #ffa3ba;
-  --love-soft: #4a2230;
+  --let-go: #ffa3ba;
+  --let-go-soft: #4a2230;
   --chart-light: #5468c9;
   --chart-over: #f0644b;
   --chart-grid: #2f2f2b;
@@ -1967,9 +1967,9 @@ textarea.input {
   font-size: 14px;
 }
 
-.btn.love {
-  background: var(--love-soft);
-  color: var(--love);
+.btn.let-go {
+  background: var(--let-go-soft);
+  color: var(--let-go);
   --icon-cut: #fff;
 }
 
