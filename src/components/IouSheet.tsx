@@ -7,7 +7,7 @@ import type { CategoryId } from '../lib/categories';
 import { useCategories } from '../lib/useCategories';
 import CategoryPicker from './CategoryPicker';
 import { formatDay, todayISO } from '../lib/dates';
-import { addPayment, deleteExpense, deleteIou, LedgerError, paidOf, personName, remainingOf, removePayments, restoreDeleted, saveIou, savePaidFor } from '../lib/ledger';
+import { addPayment, deleteExpense, deleteIou, LedgerError, letGoOf, paidOf, personName, remainingOf, removePayments, restoreDeleted, saveIou, savePaidFor } from '../lib/ledger';
 import { formatINR, parseINR, toInputString } from '../lib/money';
 import AddBuddy from './AddBuddy';
 import { initials } from '../lib/people';
@@ -73,6 +73,16 @@ function IouView({ trip, iou, onClose, onEdit, onSaved }: { trip: Trip; iou: Iou
     }
   }
 
+  async function letGo() {
+    try {
+      const ids = await letGoOf(trip, iou);
+      onSaved?.(iOwe ? `${name} let go of ${formatINR(left)}` : `Let go of ${formatINR(left)} from ${name}`, () => removePayments(iou.id, ids));
+      onClose();
+    } catch (err) {
+      setError(err instanceof LedgerError ? err.message : 'Could not do that. Try again.');
+    }
+  }
+
   async function remove() {
     try {
       if (iou.sourceExpenseId && bill) {
@@ -123,14 +133,14 @@ function IouView({ trip, iou, onClose, onEdit, onSaved }: { trip: Trip; iou: Iou
 
         {iou.payments.length > 0 && (
           <div className="field">
-            <span className="field-label">{iOwe ? 'Paid back' : 'Received'}</span>
+            <span className="field-label">{iou.payments.every((p) => p.letGo) ? 'Closed' : iOwe ? 'Paid back' : 'Received'}</span>
             <div className="ledger">
               {iou.payments.map((p) => (
                 <div className="pay-row" key={p.id}>
                   <span>
                     <b className="num">{formatINR(p.amount)}</b>
                     <small>
-                      {formatDay(p.date)} · {p.offset ? 'Cancelled out' : (walletName(p.walletId) ?? 'No wallet')}
+                      {formatDay(p.date)} · {p.letGo ? 'Let go' : p.offset ? 'Cancelled out' : (walletName(p.walletId) ?? 'No wallet')}
                     </small>
                   </span>
                   <button type="button" className="link-btn danger-link" onClick={() => removePayments(iou.id, [p.id])}>
@@ -166,6 +176,16 @@ function IouView({ trip, iou, onClose, onEdit, onSaved }: { trip: Trip; iou: Iou
             <button type="button" className="btn gold block" onClick={record}>
               {parseINR(amount) === left ? (iOwe ? 'Paid in full' : 'Received in full') : 'Record part payment'}
             </button>
+            <button type="button" className="btn ghost block" onClick={letGo}>
+              {iOwe ? 'They let it go' : 'Let it go'}
+            </button>
+            <div className="hint center">
+              {iOwe
+                ? 'Closes this without paying. Nothing is added to your spending.'
+                : iou.sourceExpenseId
+                  ? `No money comes in. The ${formatINR(left)} you paid counts as your own spending.`
+                  : 'Closes this without any money coming in.'}
+            </div>
           </div>
         )}
 

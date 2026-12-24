@@ -63,7 +63,7 @@ export default function MoneyRow({
         <span className="entry-sub">{bits.join(' · ')}</span>
         {e.fromJarId && <span className="entry-tag jar-tag">From your savings</span>}
         {e.split && !trip && <span className="entry-tag">{e.paid && !e.split.shares.some((s) => s.who === 'me') ? `You paid ${formatINR(e.paid)} for others` : `Split · bill ${formatINR(e.split.total)}`}</span>}
-        {e.iouId && !trip && <span className="entry-tag">Paid back</span>}
+        {e.iouId && !trip && <span className="entry-tag">{e.letGo ? 'Let go' : 'Paid back'}</span>}
         {trip && (
           <span className="entry-tag trip-tag">
             <TravelIcon mode={trip.mode} size={12} /> {trip.name}

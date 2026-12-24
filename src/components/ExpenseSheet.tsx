@@ -129,7 +129,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
   return (
     <Sheet label={isNew ? 'Add expense' : 'Edit expense'} onClose={onClose} onSubmit={save}>
       <div className="sheet-head">
-        <h2>{isNew ? 'Log a spend' : isRepayment ? 'Repayment' : 'Edit spend'}</h2>
+        <h2>{isNew ? 'Log a spend' : expense?.letGo ? 'Let go' : isRepayment ? 'Repayment' : 'Edit spend'}</h2>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
           <CloseIcon size={20} />
         </button>
@@ -138,7 +138,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
       <div className="form">
         {isRepayment && repaymentOf && (
           <div className="banner">
-            You paid {personName(trip, repaymentOf.personId)} back for "{repaymentOf.reason || 'an IOU'}". To change the amount, untick it in the Ledger.
+            {expense?.letGo ? 'You let' : 'You paid'} {personName(trip, repaymentOf.personId)} {expense?.letGo ? 'off' : 'back'} for "{repaymentOf.reason || 'an IOU'}". To {expense?.letGo ? 'undo that' : 'change the amount'}, untick it in the Ledger.
           </div>
         )}
         {settledOnThis && !isRepayment && (
@@ -238,7 +238,7 @@ export default function ExpenseSheet({ trip, expense, onClose, onSaved, onDelete
           <div className="confirm">
             <p>
               {isRepayment
-                ? 'Delete this repayment? The IOU goes back to unpaid.'
+                ? `Delete this${expense?.letGo ? '' : ' repayment'}? The IOU goes back to unpaid.`
                 : splitOn
                   ? 'Delete this bill and the IOUs it created? You can undo it straight after.'
                   : 'Delete this expense? You can undo it straight after.'}

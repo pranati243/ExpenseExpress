@@ -36,7 +36,7 @@ export default function Wrapup() {
     return {
       key: e.id,
       title: e.note || t?.label || categories.get(e.category).label,
-      sub: `${formatShort(e.date)}${e.split ? ' · your share' : ''}${e.iouId ? ' · paid back' : ''}`,
+      sub: `${formatShort(e.date)}${e.split ? ' · your share' : ''}${e.letGo ? ' · let go' : e.iouId ? ' · paid back' : ''}`,
       value: e.amount,
     };
   };

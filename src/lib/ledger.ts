@@ -180,6 +180,7 @@ interface PaymentInput {
   date?: string;
   walletId?: string;
   offset?: boolean;
+  letGo?: boolean;
 }
 
 /**
@@ -193,10 +194,31 @@ async function addPaymentInTx(trip: Trip, iou: Iou, input: PaymentInput): Promis
     amount: input.amount,
     date,
     at: Date.now(),
-    walletId: input.offset ? undefined : input.walletId,
-    offset: input.offset || undefined,
+    walletId: input.offset || input.letGo ? undefined : input.walletId,
+    offset: input.offset || input.letGo || undefined,
+    ...(input.letGo ? { letGo: true } : {}),
   };
-  if (iou.direction === 'iOwe') {
+  if (input.letGo) {
+    // Your balance already went down when you paid, so nothing leaves now (paid: 0); it just
+    // becomes your own spending. An IOU you only noted has no payment behind it, so it only closes.
+    if (iou.direction === 'owesMe' && iou.sourceExpenseId) {
+      const name = personName(trip, iou.personId);
+      const expense: Expense = {
+        id: newId(),
+        tripId: trip.id || undefined,
+        amount: input.amount,
+        paid: 0,
+        category: iou.category,
+        date,
+        note: iou.reason ? `${iou.reason} (let go for ${name})` : `Let go for ${name}`,
+        iouId: iou.id,
+        letGo: true,
+        createdAt: Date.now(),
+      };
+      await db.expenses.add(expense);
+      payment.expenseId = expense.id;
+    }
+  } else if (iou.direction === 'iOwe') {
     const name = personName(trip, iou.personId);
     const expense: Expense = {
       id: newId(),
@@ -229,6 +251,14 @@ export async function settleRest(trip: Trip, iou: Iou, walletId?: string): Promi
   const left = remainingOf(iou);
   if (left === 0) return [];
   const p = await addPayment(trip, iou, { amount: left, walletId });
+  return [p.id];
+}
+
+/** Closes what's left on an IOU without anyone paying. */
+export async function letGoOf(trip: Trip, iou: Iou): Promise<string[]> {
+  const left = remainingOf(iou);
+  if (left === 0) return [];
+  const p = await addPayment(trip, iou, { amount: left, letGo: true });
   return [p.id];
 }
 
@@ -271,9 +301,10 @@ export function balancesByPerson(trip: Trip, ious: Iou[]): PersonBalance[] {
  * Settles everything open with one person in a single go.
  * Debts both ways cancel out first (no money moves for that part);
  * only the difference is paid or received through the chosen wallet.
+ * With letGo, whatever they still owe after that is let go instead of paid.
  * Returns what was recorded so it can be undone.
  */
-export async function settleUpWith(trip: Trip, personId: string, walletId?: string): Promise<{ iouId: string; paymentIds: string[] }[]> {
+export async function settleUpWith(trip: Trip, personId: string, walletId?: string, letGo = false): Promise<{ iouId: string; paymentIds: string[] }[]> {
   return db.transaction('rw', db.expenses, db.ious, async () => {
     const open = (await db.ious.where('personId').equals(personId).toArray()).filter((i) => (i.tripId ?? '') === trip.id && !isSettled(i));
     const mine = open.filter((i) => i.direction === 'iOwe').sort((a, b) => a.createdAt - b.createdAt);
@@ -284,7 +315,7 @@ export async function settleUpWith(trip: Trip, personId: string, walletId?: stri
 
     const record = new Map<string, string[]>();
     const pay = async (iou: Iou, amount: number, offset: boolean) => {
-      const p = await addPaymentInTx(trip, iou, { amount, walletId, offset });
+      const p = await addPaymentInTx(trip, iou, { amount, walletId, offset, letGo: letGo && !offset && iou.direction === 'owesMe' });
       record.set(iou.id, [...(record.get(iou.id) ?? []), p.id]);
     };
 

@@ -25,10 +25,11 @@ export default function SettleSheet({ trip, balance, onClose, onDone }: Props) {
   const cancels = Math.min(balance.youOwe, balance.theyOwe);
   const headline = net > 0 ? `${name} pays you ${formatINR(net)}` : net < 0 ? `You pay ${name} ${formatINR(-net)}` : 'It cancels out exactly';
 
-  async function confirm() {
+  async function confirm(letGo = false) {
+    if (busy) return;
     setBusy(true);
-    const record = await settleUpWith(trip, balance.personId, net !== 0 ? walletId : undefined);
-    const msg = net > 0 ? `Settled with ${name}: got ${formatINR(net)}` : net < 0 ? `Settled with ${name}: paid ${formatINR(-net)}` : `Settled with ${name}`;
+    const record = await settleUpWith(trip, balance.personId, net !== 0 ? walletId : undefined, letGo);
+    const msg = letGo ? `Let go of ${formatINR(net)} from ${name}` : net > 0 ? `Settled with ${name}: got ${formatINR(net)}` : net < 0 ? `Settled with ${name}: paid ${formatINR(-net)}` : `Settled with ${name}`;
     onDone(msg, record);
   }
 
@@ -81,9 +82,17 @@ export default function SettleSheet({ trip, balance, onClose, onDone }: Props) {
           </div>
         )}
         {balance.youOwe > 0 && <div className="hint">The {formatINR(balance.youOwe)} you owed gets added to your spending.</div>}
-        <button type="button" className="btn gold block" onClick={confirm} disabled={busy}>
+        <button type="button" className="btn gold block" onClick={() => confirm()} disabled={busy}>
           Mark all settled
         </button>
+        {net > 0 && (
+          <>
+            <button type="button" className="btn ghost block" onClick={() => confirm(true)} disabled={busy}>
+              Let it go
+            </button>
+            <div className="hint center">For when {formatINR(net)} isn't worth asking for. No money comes in, and what you paid counts as your own spending.</div>
+          </>
+        )}
       </div>
     </Sheet>
   );

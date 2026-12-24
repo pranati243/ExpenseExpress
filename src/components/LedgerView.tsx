@@ -257,7 +257,7 @@ function IouRow({ trip, iou, onToggle, onOpen }: { trip: Trip; iou: Iou; onToggl
         <span className="entry-title">{iou.direction === 'iOwe' ? `To ${name}` : `From ${name}`}</span>
         <span className="entry-sub">
           {iou.reason || 'IOU'} · {formatShort(iou.date)}
-          {iou.sourceExpenseId ? ' · split' : ''}
+          {iou.payments.some((p) => p.letGo) ? ' · let go' : iou.sourceExpenseId ? ' · split' : ''}
         </span>
       </button>
       <span className="iou-amt">

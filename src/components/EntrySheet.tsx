@@ -178,7 +178,7 @@ export default function EntrySheet({
 
         {(ex?.recurringId || inc?.recurringId) && <div className="banner">Added automatically. Editing it here changes just this one.</div>}
         {isRepayment && repaymentOf && (
-          <div className="banner">You paid {personName(group, repaymentOf.personId)} back for "{repaymentOf.reason || 'an IOU'}". To change the amount, untick it in Friends.</div>
+          <div className="banner">{ex?.letGo ? 'You let' : 'You paid'} {personName(group, repaymentOf.personId)} {ex?.letGo ? 'off' : 'back'} for "{repaymentOf.reason || 'an IOU'}". To {ex?.letGo ? 'undo that' : 'change the amount'}, untick it in Friends.</div>
         )}
         {settledOnThis && !isRepayment && <div className="banner">A friend has already settled part of this bill, so its amounts are locked. Undo that in Friends to change them.</div>}
 

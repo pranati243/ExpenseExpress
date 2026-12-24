@@ -325,7 +325,7 @@ function ExpenseRow({ trip, expense, cat, type, onOpen }: { trip: Trip; expense:
             {owedPart > 0 ? ` · you owe ${formatINR(owedPart)}` : ''}
           </span>
         )}
-        {expense.iouId && <span className="entry-tag">Repayment</span>}
+        {expense.iouId && <span className="entry-tag">{expense.letGo ? 'Let go' : 'Repayment'}</span>}
       </span>
       <span className={`entry-amt num ${expense.amount === 0 ? 'zero' : ''}`}>{formatINR(expense.amount)}</span>
     </button>

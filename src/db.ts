@@ -102,6 +102,8 @@ export interface Expense {
   split?: Split;
   /** Present when this entry is a repayment of an "I owe" IOU. */
   iouId?: string;
+  /** Money you paid for someone and then let go, which makes it your own spending. */
+  letGo?: boolean;
   /** Everyday spends: how you paid. */
   method?: PayMethod;
   /** Set when an autopay created this entry. */
@@ -234,6 +236,8 @@ export interface IouPayment {
   expenseId?: string;
   /** When it was recorded. Older payments don't have it. */
   at?: number;
+  /** Nobody paid: whoever was owed let it go. Always an offset too, as no money moves. */
+  letGo?: boolean;
   /** Settled by cancelling out against money owed the other way, so no cash moved. */
   offset?: boolean;
 }
