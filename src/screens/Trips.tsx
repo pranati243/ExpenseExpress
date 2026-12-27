@@ -43,7 +43,7 @@ export default function Trips() {
         <motion.div className="empty" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <EmptySuitcase />
           <h2>No trips packed yet</h2>
-          <p>Set up a trip with your budget and the money you're carrying, then log every spend along the way.</p>
+          <p>Log every spend on a trip and see where it all went at the end. Set a budget too, if you like.</p>
           <Link to="/trip/new" className="btn gold">
             <PlusIcon size={20} /> Plan a trip
           </Link>

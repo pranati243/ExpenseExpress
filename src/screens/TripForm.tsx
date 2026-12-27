@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { db, deleteTrip, newId, type Person, type TravelMode, type Trip, type WalletKind } from '../db';
 import AddBuddy from '../components/AddBuddy';
 import { initials } from '../lib/people';
 import { addDaysISO, todayISO } from '../lib/dates';
+import { isJustTracking } from '../lib/calc';
 import { formatINR, parseINR, toInputString } from '../lib/money';
+import { lastTripJustTracked, rememberJustTrack } from '../lib/prefs';
 import { BackIcon, CloseIcon, PlusIcon, TrashIcon, TravelIcon, WalletIcon } from '../components/icons';
 import { PageLoading } from '../components/LoadingCoin';
 
@@ -78,6 +81,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
   const [mode, setMode] = useState<TravelMode>(existing?.mode ?? 'plane');
   const [fundJarId, setFundJarId] = useState<string>(existing?.fundJarId ?? '');
   const piggies = useLiveQuery(() => db.jars.where('kind').equals('piggy').filter((j) => !j.doneAt).toArray(), []) ?? [];
+  const [track, setTrack] = useState(existing ? isJustTracking(existing) : lastTripJustTracked());
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -93,11 +97,11 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
     if (!to.trim()) return setError('Where are you headed?');
     if (!startDate || !endDate) return setError('Pick the day it starts and the day it ends.');
     if (endDate < startDate) return setError('The trip ends before it starts. Check the dates.');
-    const budgetPaise = budget.trim() ? parseINR(budget) : 0;
+    const budgetPaise = !track && budget.trim() ? parseINR(budget) : 0;
     if (budgetPaise === null) return setError('Budget should be a number, like 25000.');
     for (const w of wallets) {
       if (!w.name.trim()) return setError('Every wallet needs a name.');
-      if (w.starting.trim() && parseINR(w.starting) === null) return setError(`Starting amount for ${w.name} isn't a number.`);
+      if (!track && w.starting.trim() && parseINR(w.starting) === null) return setError(`Starting amount for ${w.name} isn't a number.`);
     }
 
     const trip: Trip = {
@@ -108,13 +112,14 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
       startDate,
       endDate,
       budget: budgetPaise,
-      wallets: wallets.map((w) => ({ id: w.id, name: w.name.trim(), kind: w.kind, starting: parseINR(w.starting) ?? 0 })),
+      wallets: wallets.map((w) => ({ id: w.id, name: w.name.trim(), kind: w.kind, starting: track ? 0 : (parseINR(w.starting) ?? 0) })),
       people: people.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name),
       mode,
       fundJarId: fundJarId || undefined,
       createdAt: existing?.createdAt ?? Date.now(),
     };
     await db.trips.put(trip);
+    if (!existing) rememberJustTrack(track);
     navigate(`/trip/${trip.id}`, { replace: true });
   }
 
@@ -134,6 +139,23 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
       </div>
 
       <form className="form" onSubmit={save} noValidate>
+        <div className="field">
+          <div className="tabs" role="radiogroup" aria-label="What kind of trip">
+            {[true, false].map((t) => (
+              <button type="button" key={String(t)} role="radio" className="tab" aria-checked={track === t} aria-selected={track === t} onClick={() => setTrack(t)}>
+                {track === t && <motion.span layoutId="trip-kind-pill" className="tab-pill" />}
+                {t ? 'Just track' : 'Plan a budget'}
+              </button>
+            ))}
+          </div>
+          <div className="hint">
+            {track
+              ? "No budget, nothing to plan. Log what you spend and see the full stats at the end."
+              : 'Set a budget and the money you carry, and see what is left as you go.'}
+          </div>
+          {track && existing && !isJustTracking(existing) && <div className="hint">Saving clears this trip's budget and starting money. Your spends stay.</div>}
+        </div>
+
         <label className="field">
           <span>Trip name</span>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Goa with college gang" autoComplete="off" />
@@ -162,7 +184,7 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
           </div>
         </div>
 
-        {piggies.length > 0 && (
+        {piggies.length > 0 && (!track || fundJarId) && (
           <label className="field">
             <span>Pay for it from savings (optional)</span>
             <select className="input" value={fundJarId} onChange={(e) => setFundJarId(e.target.value)}>
@@ -214,6 +236,8 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
           <div className="hint">You can also add people later, right from a bill.</div>
         </div>
 
+        {!track && (
+        <>
         <div className="section-label" style={{ marginBottom: 0 }}>Money</div>
 
         <div className="field">
@@ -281,6 +305,8 @@ function TripFormBody({ existing, usedWallets, usedPeople }: { existing?: Trip; 
             Carrying {formatINR(startingTotal)} in total. Each expense comes out of one wallet, so you'll see what's left in each.
           </div>
         </div>
+        </>
+        )}
 
         {error && <div className="error">{error}</div>}
 

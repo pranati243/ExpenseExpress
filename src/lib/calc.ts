@@ -17,6 +17,11 @@ export const PHASE_LABEL: Record<Phase, string> = {
   post: 'Post-trip',
 };
 
+/** Nothing planned up front: no budget and no starting money, so the trip just counts what's spent. */
+export function isJustTracking(trip: Pick<Trip, 'budget' | 'wallets'>): boolean {
+  return trip.budget === 0 && trip.wallets.every((w) => w.starting === 0);
+}
+
 export type TripStatus = 'upcoming' | 'ongoing' | 'completed';
 
 export function tripStatus(trip: Trip, today = todayISO()): TripStatus {

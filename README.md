@@ -68,6 +68,7 @@ Export a backup file on one device, send it to the other (email, WhatsApp, Drive
 - Goals tab: wishlist items (fill them up, then Buy it) and piggy banks (optional goal and date, with a per-month pace). Money in jars stays in your account but is set aside; Home shows Free to spend. Jar purchases stay out of monthly spending. Each closed month's wrap-up suggests how to split what you saved into jars.
 - A trip can be paid from a piggy bank: its spends use up that jar before your free money. Home shows the trip you're on (or the next one within a month) and nudges for a backup after two weeks.
 - Friends tab: IOUs with friends outside trips (tick to settle, part payments, settle up), and everyday bills can be split with friends from the Spend sheet. It reuses the trip ledger: what you owe counts as spending when you tick it; money paid back goes into your balance.
+- A trip can be **Just track** (no budget or starting money, stats at the end) or **Plan a budget**. The new-trip form remembers which you used last.
 - Calendar shows each day (trip days underlined in gold); Trips live in their own tab and stay out of the monthly figures.
 - Dark mode follows the phone; Settings → Appearance can fix it to light or dark. Colours are variables at the top of `src/styles.css`.
 - Settings: name, balance correction, monthly income, when your month starts, categories, backup.

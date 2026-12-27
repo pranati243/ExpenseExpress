@@ -157,6 +157,11 @@
   box-shadow: 0 0 0 1px var(--line), 0 -12px 30px -12px #000;
 }
 
+/* Multiplying ink onto a dark card would hide the stamp. */
+:root[data-theme='dark'] .passport-stamp {
+  mix-blend-mode: normal;
+}
+
 /* Gold panels stay gold, so what's on them stays dark. */
 :root[data-theme='dark'] :is(.goals-summary, .wish-card.full) {
   --ink: #141413;

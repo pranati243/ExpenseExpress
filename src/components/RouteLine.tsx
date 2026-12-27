@@ -6,7 +6,7 @@ export default function RouteLine({ from, to, mode }: { from: string; to: string
   return (
     <>
       <div className="route">
-        <span className="route-code">{placeCode(from)}</span>
+        <span className="route-code">{placeCode(from || 'Home')}</span>
         <span className="route-line">
           <TravelIcon mode={mode} size={18} />
         </span>

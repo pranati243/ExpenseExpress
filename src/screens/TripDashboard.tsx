@@ -61,6 +61,10 @@ export default function TripDashboard() {
     }
   }
 
+  // With no starting money there's nothing to count down, so show what each one paid instead.
+  const tracking = stats.startingTotal === 0;
+  const wallets = tracking ? stats.wallets.filter((w) => w.spent > 0 || w.received > 0) : stats.wallets;
+
   return (
     <div className="app">
       <TripHeader trip={trip} active="logbook" openCount={openIous} />
@@ -70,7 +74,7 @@ export default function TripDashboard() {
           <span className="landed-stamp">Landed</span>
           <span>
             <b>Your trip is over</b>
-            <small>See where every rupee went, and what you saved</small>
+            <small>See where every rupee went, and {trip.budget > 0 ? 'what you saved' : 'how you paid'}</small>
           </span>
           <span className="landed-go">Wrap-up</span>
         </Link>
@@ -84,11 +88,11 @@ export default function TripDashboard() {
         <Stat k="Entries" v={String(expenses.length)} />
       </div>
 
-      {stats.wallets.length > 0 && (
+      {wallets.length > 0 && (
         <>
-          <div className="section-label">Wallets</div>
+          <div className="section-label">{tracking ? 'Paid with' : 'Wallets'}</div>
           <div className="wallets">
-            {stats.wallets.map((w) => {
+            {wallets.map((w) => {
               const used = w.starting > 0 ? Math.min(1, Math.max(0, (w.starting - w.left) / w.starting)) : 0;
               return (
                 <div className="wallet" key={w.id}>
@@ -96,9 +100,9 @@ export default function TripDashboard() {
                     <WalletIcon kind={w.kind} size={18} />
                     {w.name}
                   </div>
-                  <div className={`wallet-left num ${w.left < 0 ? 'neg' : ''}`}>{formatINR(w.left)}</div>
+                  <div className={`wallet-left num ${w.starting > 0 && w.left < 0 ? 'neg' : ''}`}>{formatINR(w.starting > 0 ? w.left : w.spent)}</div>
                   <div className="wallet-of">
-                    {w.starting > 0 ? `left of ${formatINR(w.starting)}` : `${formatINR(w.spent)} spent`}
+                    {w.starting > 0 ? `left of ${formatINR(w.starting)}` : 'paid out'}
                     {w.received > 0 && <span className="wallet-back"> · +{formatINR(w.received)} back</span>}
                   </div>
                   {w.starting > 0 && (

@@ -31,6 +31,8 @@ export default function Wrapup() {
   if (!trip || !expenses || !ious || !data) return <PageLoading />;
 
   const openIous = ious.filter((i) => !isSettled(i)).length;
+  const paidWith = data.wallets.filter((w) => w.spent > 0).sort((a, b) => b.spent - a.spent);
+  const paidTotal = paidWith.reduce((s, w) => s + w.spent, 0);
   const detailOf = (e: Expense) => {
     const t = categories.getSubtype(e.subtypeId);
     return {
@@ -101,7 +103,27 @@ export default function Wrapup() {
               </Section>
             )}
 
-            {data.wallets.length > 0 && (
+            {data.startingTotal === 0 && paidWith.length > 0 && (
+              <Section title="How you paid" note={data.sharedBills > 0 ? 'Full bills, before splits' : undefined}>
+                <ul className="meter-list">
+                  {paidWith.map((wl) => (
+                    <li key={wl.id}>
+                      <span className="ml-name">
+                        <WalletIcon kind={wl.kind} size={16} />
+                        {wl.name}
+                      </span>
+                      <span className="ml-fig">
+                        <b>{formatINR(wl.spent)}</b>
+                        <small>{Math.round((wl.spent / paidTotal) * 100)}%</small>
+                      </span>
+                      <Meter value={wl.spent} max={paidTotal} label={`Paid with ${wl.name}`} />
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            {data.startingTotal > 0 && data.wallets.length > 0 && (
               <Section title="Wallets">
                 <ul className="meter-list">
                   {data.wallets.map((wl) => (
@@ -111,8 +133,8 @@ export default function Wrapup() {
                         {wl.name}
                       </span>
                       <span className="ml-fig">
-                        <b className={wl.left < 0 ? 'neg' : ''}>{formatINR(wl.left)}</b>
-                        <small>left of {formatINR(wl.starting)}</small>
+                        <b className={wl.starting > 0 && wl.left < 0 ? 'neg' : ''}>{formatINR(wl.starting > 0 ? wl.left : wl.spent)}</b>
+                        <small>{wl.starting > 0 ? `left of ${formatINR(wl.starting)}` : 'paid out'}</small>
                       </span>
                       {wl.starting > 0 && <Meter value={wl.starting - wl.left} max={wl.starting} label={`${wl.name} used`} />}
                     </li>
@@ -186,7 +208,7 @@ export default function Wrapup() {
             <div className="wrap-footer">
               <span>ExpenseExpress</span>
               <span>
-                {placeCode(trip.from)} — {placeCode(trip.to)} · {formatRange(trip.startDate, trip.endDate)}
+                {placeCode(trip.from || 'Home')} — {placeCode(trip.to)} · {formatRange(trip.startDate, trip.endDate)}
               </span>
             </div>
           </>
@@ -216,7 +238,7 @@ function Receipt({ trip, w }: { trip: Trip; w: WrapupData }) {
         <div>
           <div className="receipt-title">{trip.name}</div>
           <div className="receipt-sub">
-            {placeCode(trip.from)} — {placeCode(trip.to)} · {formatRange(trip.startDate, trip.endDate)}
+            {placeCode(trip.from || 'Home')} — {placeCode(trip.to)} · {formatRange(trip.startDate, trip.endDate)}
           </div>
         </div>
       </div>
@@ -253,7 +275,7 @@ function Receipt({ trip, w }: { trip: Trip; w: WrapupData }) {
 
       <div className="receipt-lines">
         {hasBudget && <Line k="Budget" v={formatINR(w.budget)} />}
-        <Line k="Spent" v={formatINR(w.spent)} />
+        {hasBudget && <Line k="Spent" v={formatINR(w.spent)} />}
         {w.youOwe > 0 && <Line k="Still to pay buddies" v={formatINR(w.youOwe)} />}
         {w.owedToYou > 0 && <Line k="Still owed to you" v={formatINR(w.owedToYou)} />}
         {hasBudget && w.youOwe > 0 && (
